@@ -1,0 +1,116 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  parseItem, parseList, parseSheet, canEquip, sumGear, derive,
+  baseFromSheet, sheetCheck, compare, bestInBag,
+} from '../js/engine.js';
+
+const fixture = (f) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
+const P = parseItem;
+
+const woodK = P('2H: Wooden Katana | ATK 9 | M.ATK 9');
+const woodH = P('Helm: Wooden Helm | DEF 1 | MDEF 1');
+const woodC = P('Chest: Wooden Armor | DEF 1 | MDEF 1');
+const woodL = P('Legs: Wooden Greaves | DEF 1 | MDEF 1');
+const kStr = P('Fortifying Iron Katana of Strength | T3 common | ATK 19 | M.ATK 19 | STR +5 | STA +8');
+const kChamp = P('Fortifying Iron Katana of the Champion | T3 common | ATK 19 | M.ATK 19 | STR +1 | STA +9 | INT +1 | WIS +1 | DEX +1 | AGI +1');
+const cap = P("Insightful Mage's Cap of Precision | T5 common | DEF 31 | MDEF 46 | INT +14 | DEX +13");
+const armor = P('Stalwart Bronze Armor of Agility | T2 common | DEF 25 | MDEF 14 | AGI +3');
+const legsF = P('Willful Silver Leggings of Fortitude | T3 common | DEF 31 | MDEF 46 | STA +5 | WIS +8');
+const legsI = P('Sturdy Silver Leggings of Insight | T3 common | DEF 31 | MDEF 46 | INT +2');
+const base = { STR: 47, STA: 68, INT: 12, WIS: 22, DEX: 34, AGI: 54 };
+
+const SHEETS = [
+  [[woodK, woodH, woodC, woodL], 'STR 47 | STA 68 | INT 12 | WIS 22 | DEX 34 | AGI 54 | HP 438 | ATK 56 | M.ATK 21 | DEF 170 | MDEF 55'],
+  [[kChamp, woodH, woodC, woodL], 'STR 48 | STA 77 | INT 13 | WIS 23 | DEX 35 | AGI 55 | HP 492 | ATK 67 | M.ATK 32 | DEF 189 | MDEF 58'],
+  [[kChamp, cap, woodC, woodL], 'STR 48 | STA 77 | INT 27 | WIS 23 | DEX 48 | AGI 55 | HP 492 | ATK 67 | M.ATK 46 | DEF 219 | MDEF 112'],
+  [[kChamp, cap, armor, woodL], 'STR 48 | STA 77 | INT 27 | WIS 23 | DEX 48 | AGI 58 | HP 492 | ATK 67 | M.ATK 46 | DEF 243 | MDEF 125'],
+  [[kChamp, cap, armor, legsF], 'STR 48 | STA 82 | INT 27 | WIS 31 | DEX 48 | AGI 58 | HP 522 | ATK 67 | M.ATK 46 | DEF 283 | MDEF 186'],
+];
+
+SHEETS.forEach(([gear, line], i) => test(`stat model reproduces samurai sheet ${i}`, () => {
+  const sheet = parseSheet(line);
+  const t = sumGear(base, gear), d = derive(t);
+  for (const k of ['STR', 'STA', 'INT', 'WIS', 'DEX', 'AGI']) assert.equal(t[k], sheet[k], k);
+  for (const k of ['HP', 'ATK', 'MATK', 'DEF', 'MDEF']) assert.equal(d[k], sheet[k], k);
+}));
+
+test('base stats recovered from a sheet with gear worn', () => {
+  const [gear, line] = SHEETS[4];
+  const b = baseFromSheet(parseSheet(line), gear);
+  assert.deepEqual(b, base);
+  assert.deepEqual(sheetCheck(parseSheet(line), b, gear), []);
+});
+
+test('sheet check flags a missing worn item', () => {
+  const [gear, line] = SHEETS[4];
+  const short = gear.filter((g) => g !== legsF);
+  const b = baseFromSheet(parseSheet(line), short);
+  assert.ok(sheetCheck(parseSheet(line), b, short).some((x) => x.stat === 'DEF'));
+});
+
+test('gear menu line: tier, rarity, base, bonus, slot from type', () => {
+  assert.equal(kChamp.tier, 3);
+  assert.equal(kChamp.rarity, 'common');
+  assert.equal(kChamp.slot, 'Main Hand');
+  assert.equal(kChamp.twoHanded, true);
+  assert.deepEqual(kChamp.base, { wATK: 19, wMATK: 19 });
+  assert.deepEqual(kChamp.bonus, { STR: 1, STA: 9, INT: 1, WIS: 1, DEX: 1, AGI: 1 });
+  assert.equal(cap.slot, 'Helm');
+  assert.equal(cap.material, "mage's");
+});
+
+test('/inv paste: colour codes, badge, dye bag, duplicates', () => {
+  const { items, skipped } = parseList(fixture('inv-01.txt'));
+  assert.equal(items.length, 5);
+  assert.deepEqual(skipped, []);
+  const sh = items.find((i) => i.slot === 'Offhand');
+  assert.deepEqual(sh.bonus, { DEX: 4, 'M.DMG': 4 });
+  assert.deepEqual(sh.base, { gDEF: 10, gMDEF: 7 });
+});
+
+test('real ESC codes and legacy tier', () => {
+  const r = P('Weapon: \x1b[37mAdroit Mythril Rod of Insight\x1b[0m \x1b[32m[II]\x1b[0m \x1b[32m(+8 INT, +11 DEX)\x1b[0m');
+  assert.equal(r.tier, 2);
+  assert.equal(r.name, 'Adroit Mythril Rod of Insight');
+  assert.deepEqual(r.bonus, { INT: 8, DEX: 11 });
+});
+
+test('hand-typed line without pipes', () => {
+  const r = P("Helm: Insightful Mage's Cap DEF 31 MDEF 46 INT +14 DEX +13");
+  assert.equal(r.name, "Insightful Mage's Cap");
+  assert.deepEqual(r.base, { gDEF: 31, gMDEF: 46 });
+  assert.deepEqual(r.bonus, { INT: 14, DEX: 13 });
+});
+
+test('nothing worn and unknown prefixes are skipped', () => {
+  assert.equal(P('Necklace: nothing worn'), null);
+  assert.equal(P('Badge: Beta Tester Badge of Honor'), null);
+  assert.equal(P('Dye bag: empty'), null);
+});
+
+test('eligibility', () => {
+  const sh = P('Shield: Sorcerous Bronze Shield of Precision (+4 DEX, +4 M.DMG) DEF 10 MDEF 7');
+  assert.ok(canEquip(cap, 'samurai').ok);
+  assert.ok(!canEquip(P('Weapon: Fortifying Iron Dagger (+8 STA) ATK 19'), 'samurai').ok);
+  assert.ok(canEquip(sh, 'blackMage').ok);
+  assert.ok(!canEquip(sh, 'bard').ok);
+  assert.ok(!canEquip(sh, 'knight', [kStr]).ok, 'shield blocked by a two-hander');
+});
+
+const ctx = (gear) => ({ base, gear, classKey: 'samurai' });
+
+test('session verdicts', () => {
+  assert.equal(compare(ctx([kChamp, cap, armor, legsF]), legsI).verdict.key, 'down');
+  assert.equal(compare(ctx([kChamp, woodH, woodC, woodL]), kStr).verdict.key, 'side');
+  assert.equal(compare(ctx([kChamp, cap, woodC, woodL]), armor).verdict.key, 'up');
+  assert.equal(compare(ctx([kChamp, cap, armor, legsF]), legsF).verdict.key, 'side');
+  assert.equal(compare(ctx([kChamp, cap, armor]), legsI).verdict.plain, 'Upgrade (empty slot)');
+});
+
+test('best in bag picks the gear Austin ended up wearing', () => {
+  const r = bestInBag(ctx([woodK, woodH, woodC, woodL]), [kChamp, cap, armor, legsF, legsI]);
+  const names = r.gear.map((g) => g.name).sort();
+  assert.ok(names.includes(cap.name) && names.includes(armor.name) && names.includes(legsF.name));
+});

@@ -1,0 +1,9 @@
+Weapon: Fortifying Iron Dagger (+8 STA) ATK 19
+Shield: Sorcerous Bronze Shield of Precision (+4 DEX, +4 M.DMG) DEF 10 MDEF 7
+Two-handed: Fortifying Iron Katana of Strength (+5 STR, +8 STA) ATK 19
+Weapon: [37mAdroit Bronze Sword of Celerity[0m [32m(+5 DEX, +3 ASPD)[0m ATK 15
+Shield: [37mSorcerous Bronze Shield of Precision[0m [32m(+4 DEX, +4 M.DMG)[0m DEF 10 MDEF 7
+Two-handed: [37mFortifying Iron Katana of Strength[0m [32m(+5 STR, +8 STA)[0m ATK 19
+Legs: [37mSturdy Silver Leggings of Insight[0m [32m(+2 INT, +72 HP)[0m DEF 31 MDEF 46
+Badge: [33mBeta Tester Badge of Honor[0m
+Dye bag: empty
