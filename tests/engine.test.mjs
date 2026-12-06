@@ -129,3 +129,45 @@ test('avoidance: aliases, 1 point worth 1% effective HP, value grows as it stack
   assert.ok(step(30) > step(0), 'later points are worth more');
   assert.ok(Number.isFinite(value({ ...d0, AVOID: 150 }, 'samurai')), 'capped, no divide by zero');
 });
+
+test('item inspect: header + stats line join, usable-by, high roll', () => {
+  const { items, skipped } = parseList(fixture('inspect-01.txt'));
+  assert.deepEqual(skipped, []);
+  assert.equal(items.length, 1);
+  const k = items[0];
+  assert.equal(k.name, 'Versatile Iron Katana of Evasion');
+  assert.equal(k.slot, 'Main Hand');
+  assert.equal(k.twoHanded, true);
+  assert.equal(k.rarity, 'common');
+  assert.equal(k.highRoll, true);
+  assert.deepEqual(k.usableBy, ['samurai']);
+  assert.deepEqual(k.base, { wATK: 19, wMATK: 19 });
+  assert.deepEqual(k.bonus, { STR: 2, DEX: 1, AVOID: 8 });
+  assert.ok(canEquip(k, 'samurai').ok);
+  assert.ok(!canEquip(k, 'ninja').ok);
+});
+
+test('item inspect on one line, and a header with no stats under it', () => {
+  const one = parseItem('Versatile Iron Katana of Evasion [★] (Katana 2H, common): ATK 19 | M.ATK 19 | STR +2 DEX +1 | AVOID +8 | useable by: Samurai');
+  assert.deepEqual(one.bonus, { STR: 2, DEX: 1, AVOID: 8 });
+  assert.ok(!one.needsStats);
+  const lone = parseList('Plain Iron Ring (Ring, rare):\nHelm: Wooden Helm | DEF 1 | MDEF 1');
+  assert.equal(lone.items.length, 1);
+  assert.match(lone.skipped[0], /no stats line/);
+});
+
+test('usable-by list with several classes; ring slot from type', () => {
+  const { items } = parseList('Lucky Silver Ring (Ring, rare):\nLUCK +3 | AVOID +2 | useable by: Knight, Black Mage, White Mage');
+  assert.equal(items[0].slot, 'Ring');
+  assert.deepEqual(items[0].usableBy, ['knight', 'blackMage', 'whiteMage']);
+  assert.ok(!canEquip(items[0], 'samurai').ok);
+});
+
+test('worn line written back by "I put this on" parses to the same item', async () => {
+  const { itemLine } = await import('../js/engine.js');
+  const k = parseList(fixture('inspect-01.txt')).items[0];
+  const back = parseItem('2H: ' + itemLine(k));
+  assert.deepEqual(back.bonus, k.bonus);
+  assert.deepEqual(back.base, k.base);
+  assert.equal(back.slot, k.slot);
+});

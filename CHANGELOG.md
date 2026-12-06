@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 - 2026-12-06
+
+- Reads GilgamEXP item inspects (name line + stats line), on one or two lines
+- Uses the bot's "useable by" list for who can wear an item
+- Shows rarity and the [★] high-roll mark on cards
+- "I put this on" writes a clean gear-menu line for any input format
+
 ## 1.1.0 - 2026-12-06
 
 - Avoidance (AVOID / DODGE / PARRY / EVASION) counted as flat 1% dodge/parry per point

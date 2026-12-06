@@ -17,7 +17,14 @@ Static page, no sign-in, nothing leaves your browser.
    Helm: Wooden Helm | DEF 1 | MDEF 1
    ```
    The name only needs to end in the item type (`Katana`, `Cap`, `Greaves`, ...). The stats are what count.
-3. **Gear you're eyeing:** paste `/inv` output, a trade-hall post, or type lines. Colour codes are fine.
+3. **Gear you're eyeing:** paste `/inv` output, an item inspect from the GilgamEXP bot, a trade-hall
+   post, or type lines. Colour codes and code fences are fine. An item inspect looks like this and
+   both lines are read together:
+   ```
+   Versatile Iron Katana of Evasion [★] (Katana 2H, common):
+   ATK 19 | M.ATK 19 | STR +2 DEX +1 | AVOID +8 | useable by: Samurai | (you own 1)
+   ```
+   When the bot lists `useable by:`, that list decides who can wear it. A `[★]` (high roll) is shown on the card.
 
 Each item gets a verdict:
 
@@ -65,7 +72,7 @@ when you paste your stat line. Without it the page estimates and says so.
   scores are off. A stat line plus worn items from other classes will settle it. The page warns when
   your stat line doesn't match the formulas.
 - DEX and AGI don't change anything on the gear sheet, so their real effect is unknown (weighted 0.1).
-- Necklace and Ring: which classes can wear what isn't known; they're treated as wearable by everyone.
+- Necklace and Ring: unless the bot's `useable by:` list is pasted, they're treated as wearable by everyone.
 - Katana is the only weapon known to be two-handed. Other two-handers are detected from a `Two-handed:` or `2H:` prefix.
 - Chemist gear: the raid guide says cloth only, Raid Tools allows plate. This follows Raid Tools.
 

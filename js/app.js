@@ -1,6 +1,6 @@
 import { CLASSES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, STAT_LABELS } from './data.js';
 import { encodeState, decodeState, discordBlock } from './share.js';
-import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive } from './engine.js';
+import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive, itemLine } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -76,7 +76,9 @@ function card(r, onWear) {
   c.append(head, el('div', 'iname', r.item.name));
 
   const bits = [r.item.slot + (r.item.twoHanded ? ' (2H)' : '')];
-  if (r.item.tier) bits.push(`T${r.item.tier}${r.item.rarity ? ' ' + r.item.rarity : ''}`);
+  const grade = [r.item.tier ? `T${r.item.tier}` : '', r.item.rarity || ''].filter(Boolean).join(' ');
+  if (grade) bits.push(grade);
+  if (r.item.highRoll) bits.push('★ high roll');
   if (r.replaced && r.replaced.length) bits.push('replaces ' + r.replaced.map((g) => g.name).join(' + '));
   if (r.reason) bits.push(r.reason);
   if (r.note) bits.push(r.note);
@@ -113,7 +115,7 @@ function wear(item) {
   if (item.twoHanded) drop.push(...SLOT_WORDS.Offhand);
   const lines = text.split('\n').filter((l) => l.trim() && !drop.some((w) => stripAnsi(l).trim().toLowerCase().startsWith(w)));
   const prefix = item.twoHanded ? '2H' : { 'Main Hand': 'Weapon', Offhand: 'Shield' }[item.slot] || item.slot;
-  lines.push(`${prefix}: ${item.raw.replace(/^[A-Za-z0-9 -]{2,10}:\s*/, '')}`);
+  lines.push(`${prefix}: ${itemLine(item)}`);
 
   // Rewrite the stat line for the new loadout so it stays exact.
   if (base) {

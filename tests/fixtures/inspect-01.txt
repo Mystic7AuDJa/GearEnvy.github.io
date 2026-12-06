@@ -1,0 +1,5 @@
+```
+Versatile Iron Katana of Evasion [★] (Katana 2H, common):
+```
+
+ATK 19 | M.ATK 19 | STR +2 DEX +1 | AVOID +8 | useable by: Samurai | (you own 1)

@@ -25,71 +25,153 @@ export function stripAnsi(s) {
 }
 
 const normStat = (s) => STAT_ALIAS[s] || s;
+const BASE_NAMES = Object.fromEntries(Object.entries(BASE_KEYS).map(([k, v]) => [v, k]));
+const CLASS_BY_NAME = Object.fromEntries(Object.entries(CLASSES).map(([k, c]) => [c.name.toLowerCase(), k]));
+const ACCESSORY_SLOT = { ring: 'Ring', necklace: 'Necklace', amulet: 'Necklace', pendant: 'Necklace' };
+// GilgamEXP item inspect: "Versatile Iron Katana of Evasion [★] (Katana 2H, common):"
+const INSPECT = /^(.+?)\s*(?:\[([^\]]*)\])?\s*\(([^)]*)\)\s*:\s*(.*)$/;
+const RARITY = /\b(common|uncommon|rare|epic|legendary)\b/i;
 
-// Accepts /inv lines, gear-menu lines with pipes, and hand-typed lines like
+// Reads stats out of text into `it`. Returns the text before the first stat (the item name, if any).
+function readStats(text, it) {
+  const ub = text.match(/use?able by:\s*([^|]*)/i);
+  if (ub) {
+    const jobs = ub[1].split(/,|\/|\band\b/i).map((x) => CLASS_BY_NAME[x.trim().toLowerCase()]).filter(Boolean);
+    if (jobs.length) it.usableBy = jobs;
+    text = text.replace(ub[0], ' ');
+  }
+  let lead = '';
+  text.split(/[|,()]/).map((c) => c.trim()).filter(Boolean).forEach((chunk, i) => {
+    const t = chunk.match(/^T(\d)\s+([a-z]+)$/i);
+    if (t) { it.tier = +t[1]; it.rarity = t[2].toLowerCase(); return; }
+    const rom = chunk.match(/\[(I{1,3}|IV|V)\]/);
+    if (rom) { it.tier = ROMAN[rom[1]]; chunk = chunk.replace(rom[0], ' '); }
+    const re = /([+-]\d+)\s*([A-Z][A-Z.]+)\b|\b([A-Z][A-Z.]+)\s*([+-]?\d+)\b/g;
+    let m, firstAt = chunk.length;
+    while ((m = re.exec(chunk))) {
+      firstAt = Math.min(firstAt, m.index);
+      if (m[1]) add(it.bonus, normStat(m[2]), +m[1]);
+      else {
+        const stat = normStat(m[3]);
+        if (!/^[+-]/.test(m[4]) && BASE_KEYS[stat]) it.base[BASE_KEYS[stat]] = +m[4];
+        else add(it.bonus, stat, +m[4]);
+      }
+    }
+    if (i === 0) lead = chunk.slice(0, firstAt).trim();
+  });
+  return lead;
+}
+
+function blank() {
+  return { name: '', slot: null, twoHanded: false, baseType: '', material: '', tier: null, rarity: null, highRoll: false, usableBy: null, bonus: {}, base: {}, raw: '' };
+}
+
+function nameParts(it, typeWord) {
+  const words = it.name.split(/\s+of\s+/i)[0].trim().split(/\s+/);
+  it.baseType = (typeWord || words.at(-1)).toLowerCase();
+  it.material = (words.at(-2) || '').toLowerCase();
+  const type = ITEM_TYPES[it.baseType];
+  if (!it.slot) it.slot = type ? type.slot : ACCESSORY_SLOT[it.baseType] || null;
+  if (type && type.twoHanded) it.twoHanded = true;
+}
+
+const hasStats = (it) => Object.keys(it.bonus).length + Object.keys(it.base).length > 0;
+
+// Accepts /inv lines, gear-menu lines with pipes, item-inspect headers, and hand-typed lines like
 // "Helm: Mage's Cap DEF 31 MDEF 46 INT +14 DEX +13".
 export function parseItem(raw) {
   const line = stripAnsi(raw).trim();
-  if (!line || SKIP_PREFIX.test(line) || /nothing worn/i.test(line) || /'s gear\b/i.test(line)) return null;
+  if (!line || /^`{3}\w*$/.test(line) || SKIP_PREFIX.test(line) || /nothing worn/i.test(line) || /'s gear\b/i.test(line)) return null;
+  const it = blank();
+  it.raw = line;
 
-  let rest = line, slot = null, twoHanded = false;
   const pre = line.match(/^([A-Za-z0-9 -]{2,10}):\s*(.*)$/);
+  const insp = !pre && line.match(INSPECT);
+  if (insp && (RARITY.test(insp[3]) || /\b[12]H\b/.test(insp[3]))) {
+    const [typePart, ...rest] = insp[3].split(',').map((x) => x.trim());
+    it.name = insp[1].trim();
+    it.twoHanded = /\b2H\b/i.test(typePart);
+    const r = rest.join(' ').match(RARITY);
+    if (r) it.rarity = r[1].toLowerCase();
+    if (insp[2]) {
+      if (/[★☆*]/.test(insp[2])) it.highRoll = true;
+      else if (ROMAN[insp[2]]) it.tier = ROMAN[insp[2]];
+    }
+    nameParts(it, typePart.split(/\s+/)[0]);
+    if (insp[4].trim()) readStats(insp[4], it);
+    // Stats usually come on the next line; parseList joins them.
+    it.needsStats = !hasStats(it);
+    return it;
+  }
+
+  let rest = line;
   if (pre) {
     const key = pre[1].toLowerCase().trim();
     if (!(key in SLOT_PREFIX)) return null;
-    slot = SLOT_PREFIX[key];
-    twoHanded = key === 'two-handed' || key === '2h';
+    it.slot = SLOT_PREFIX[key];
+    it.twoHanded = key === 'two-handed' || key === '2h';
     rest = pre[2];
   }
-
-  const bonus = {}, base = {};
-  let tier = null, rarity = null, name = '';
-  const chunks = rest.split(/[|,()]/).map((c) => c.trim()).filter(Boolean);
-  chunks.forEach((chunk, i) => {
-    const t = chunk.match(/^T(\d)\s+([a-z]+)$/i);
-    if (t) { tier = +t[1]; rarity = t[2].toLowerCase(); return; }
-    let text = chunk;
-    const rom = text.match(/\[(I{1,3}|IV|V)\]/);
-    if (rom) { tier = ROMAN[rom[1]]; text = text.replace(rom[0], ' '); }
-    const re = /([+-]\d+)\s*([A-Z][A-Z.]+)\b|\b([A-Z][A-Z.]+)\s*([+-]?\d+)\b/g;
-    let m, firstAt = text.length;
-    while ((m = re.exec(text))) {
-      firstAt = Math.min(firstAt, m.index);
-      if (m[1]) add(bonus, normStat(m[2]), +m[1]);
-      else {
-        const stat = normStat(m[3]);
-        const signed = /^[+-]/.test(m[4]);
-        if (!signed && BASE_KEYS[stat]) base[BASE_KEYS[stat]] = +m[4];
-        else add(bonus, stat, +m[4]);
-      }
-    }
-    if (i === 0) name = text.slice(0, firstAt).trim();
-  });
-  if (!name) return null;
-
-  const words = name.split(/\s+of\s+/i)[0].trim().split(/\s+/);
-  const baseType = words.at(-1).toLowerCase();
-  const material = (words.at(-2) || '').toLowerCase();
-  const type = ITEM_TYPES[baseType];
-  if (!slot && type) slot = type.slot;
-  if (type && type.twoHanded) twoHanded = true;
-  return { name, slot, twoHanded, baseType, material, tier, rarity, bonus, base, raw: line };
+  it.name = readStats(rest, it);
+  if (!it.name) return null;
+  nameParts(it);
+  return it;
 }
 
 function add(obj, k, v) { obj[k] = (obj[k] || 0) + v; }
 
+// A line with stats but no name, e.g. the second line of an item inspect.
+function statsOnly(line) {
+  const t = stripAnsi(line).trim();
+  if (!/^[+-]?\d*\s*[A-Z][A-Z.]+\s*[+-]?\d+/.test(t) || parseSheet(t)) return null;
+  const it = blank();
+  readStats(t, it);
+  return hasStats(it) ? it : null;
+}
+
+// Normalised one-line form, the same shape as the gear menu.
+export function itemLine(it) {
+  const parts = [it.name];
+  for (const [k, v] of Object.entries(it.base)) parts.push(`${BASE_NAMES[k]} ${v}`);
+  for (const [k, v] of Object.entries(it.bonus)) parts.push(`${k} ${v >= 0 ? '+' : ''}${v}`);
+  return parts.join(' | ');
+}
+
 export function parseList(text) {
   const seen = new Set(), items = [], skipped = [];
-  for (const l of (text || '').split('\n')) {
-    if (!l.trim()) continue;
-    const it = parseItem(l);
-    if (!it) { if (!/^\s*(badge|dye bag)|nothing worn|'s gear/i.test(stripAnsi(l))) skipped.push(stripAnsi(l).trim()); continue; }
-    if (!it.slot) { skipped.push(it.raw); continue; }
+  let pending = null;
+  const keep = (it) => {
+    if (!it.slot) { skipped.push(it.raw); return; }
     const key = it.slot + '|' + it.name + '|' + JSON.stringify(it.bonus) + JSON.stringify(it.base);
-    if (seen.has(key)) continue; // same item pasted twice (plain + coloured)
+    if (seen.has(key)) return; // same item pasted twice (plain + coloured)
     seen.add(key);
     items.push(it);
+  };
+  for (const l of (text || '').split('\n')) {
+    if (!l.trim() || /^\s*`{3}\w*\s*$/.test(l)) continue;
+    if (pending) {
+      const st = statsOnly(l);
+      if (st) {
+        Object.assign(pending.bonus, st.bonus);
+        Object.assign(pending.base, st.base);
+        if (st.usableBy) pending.usableBy = st.usableBy;
+        delete pending.needsStats;
+        keep(pending);
+        pending = null;
+        continue;
+      }
+      skipped.push(pending.raw + ' (no stats line under it)');
+      pending = null;
+    }
+    const it = parseItem(l);
+    if (!it) {
+      if (!/^\s*(badge|dye bag)|nothing worn|'s gear/i.test(stripAnsi(l)) && !parseSheet(l)) skipped.push(stripAnsi(l).trim());
+      continue;
+    }
+    if (it.needsStats) { pending = it; continue; }
+    keep(it);
   }
+  if (pending) skipped.push(pending.raw + ' (no stats line under it)');
   return { items, skipped };
 }
 
@@ -107,10 +189,12 @@ export function parseSheet(text) {
 }
 
 export function canEquip(item, classKey, gear = []) {
-  if (item.slot === 'Necklace' || item.slot === 'Ring') return { ok: true, note: 'accessory class rules not known yet' };
+  if ((item.slot === 'Necklace' || item.slot === 'Ring') && !item.usableBy) return { ok: true, note: 'accessory class rules not known yet' };
   const type = ITEM_TYPES[item.baseType];
-  if (!type) return { ok: false, reason: `unknown item type "${item.baseType}"` };
-  const jobs = new Set([...type.jobs, ...((type.materials || {})[item.material] || [])]);
+  let jobs;
+  if (item.usableBy) jobs = new Set(item.usableBy); // the bot's own list beats our table
+  else if (type) jobs = new Set([...type.jobs, ...((type.materials || {})[item.material] || [])]);
+  else return { ok: false, reason: `unknown item type "${item.baseType}"` };
   if (!jobs.has(classKey)) return { ok: false, reason: `${CLASSES[classKey].name} can't use ${item.material ? item.material + ' ' : ''}${item.baseType}s` };
   if (item.slot === 'Offhand') {
     const main = gear.find((g) => g.slot === 'Main Hand');
