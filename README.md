@@ -1,0 +1,95 @@
+# Gear Envy
+
+Is this better? Paste gear from the SevenSins `!raid` game and see if it beats what you're wearing.
+
+**Use it:** https://mystic7audja.github.io/GearEnvy/
+
+Static page, no sign-in, nothing leaves your browser.
+
+## How to use
+
+1. Pick your class.
+2. **What you're wearing:** paste the stat line from your Discord gear view
+   (`STR 48 | STA 77 | INT 13 | ... | MDEF 58`), then one line per worn item.
+   Item names in the gear dropdowns can't be copied, so type them the way the menu shows them:
+   ```
+   2H: Fortifying Iron Katana of the Champion | ATK 19 | M.ATK 19 | STR +1 | STA +9 | INT +1 | WIS +1 | DEX +1 | AGI +1
+   Helm: Wooden Helm | DEF 1 | MDEF 1
+   ```
+   The name only needs to end in the item type (`Katana`, `Cap`, `Greaves`, ...). The stats are what count.
+3. **Gear you're eyeing:** paste `/inv` output, a trade-hall post, or type lines. Colour codes are fine.
+
+Each item gets a verdict:
+
+| Verdict | Means |
+|---|---|
+| ENVY IT | Upgrade |
+| MEH | Sidegrade (within 1% of your total) |
+| PASS | Downgrade |
+| CAN'T WEAR | Your class can't use it, or a two-hander blocks the offhand |
+
+"I put this on" moves an item into your worn list and recalculates the stat line.
+**Copy share link** puts everything in the URL so others see the same comparison.
+**Copy for Discord** gives a coloured block (under 2000 characters) with the link.
+
+## How it scores
+
+Two parts.
+
+**Stat formulas** (fitted to five Samurai gear sheets; every stat matched exactly):
+
+| Stat | Formula |
+|---|---|
+| HP | `6 x STA + 30` |
+| ATK | `weapon ATK + STR` |
+| M.ATK | `weapon M.ATK + INT` |
+| DEF | `gear DEF + 2 x STA + round(2/3 x STR)` |
+| MDEF | `gear MDEF + 2 x WIS + round(2/3 x INT)` |
+
+Combat rules from players: hit damage is `ATK x skill% - boss DEF`, M.DMG adds flat magic damage,
+CRIT is flat crit chance, ASPD is attack speed. CRIT and ASPD are valued as a percentage of your
+current ATK (M.ATK for casters).
+
+**Weights:** how much one point of each stat is worth to tanks, melee, ranged, casters and healers.
+These are guesses. Open **Weights** on the page to change them; your changes are saved in your browser
+and go into share links.
+
+Comparisons use your whole character before and after the swap, so the rounding in DEF/MDEF is exact
+when you paste your stat line. Without it the page estimates and says so.
+
+## Known gaps
+
+- Formulas are only confirmed on Samurai. If a Ranger's ATK comes from DEX instead of STR, Ranger
+  scores are off. A stat line plus worn items from other classes will settle it. The page warns when
+  your stat line doesn't match the formulas.
+- DEX and AGI don't change anything on the gear sheet, so their real effect is unknown (weighted 0.1).
+- Necklace and Ring: which classes can wear what isn't known; they're treated as wearable by everyone.
+- Katana is the only weapon known to be two-handed. Other two-handers are detected from a `Two-handed:` or `2H:` prefix.
+- Chemist gear: the raid guide says cloth only, Raid Tools allows plate. This follows Raid Tools.
+
+## Run locally
+
+ES modules don't load from `file://`, so serve the folder:
+
+```
+python -m http.server 8000
+```
+
+then open http://localhost:8000. Tests need Node 20+:
+
+```
+npm test
+```
+
+## Credits
+
+Game by SevenSins. Class and equipment rules from TidusZecht's
+[raid guide](https://pastebin.com/ci4daCFB) and Belthesar's
+[SevenSins Raid Tools](https://belthesar.github.io/sevensins-raid-tools/).
+Damage math credits in the guide go to Xyfreak and Rabidamoeba.
+
+Fan-made, not affiliated with SevenSins. MIT licence, see `LICENSE`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
