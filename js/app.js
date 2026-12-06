@@ -1,4 +1,5 @@
 import { CLASSES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, STAT_LABELS } from './data.js';
+import { encodeState, decodeState, discordBlock } from './share.js';
 import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
@@ -200,6 +201,46 @@ function renderWeights() {
   box.append(grid);
 }
 
+async function copyText(text, msg) {
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch {
+    // Clipboard API refused (http, iframe without permission): fall back to a selected textarea.
+    const ta = el('textarea');
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+  }
+  $('copied').textContent = ok ? msg : 'Copy failed. Your browser blocked the clipboard.';
+  setTimeout(() => { $('copied').textContent = ''; }, 2500);
+}
+
+const isDefault = () => JSON.stringify(state.weights) === JSON.stringify(DEFAULT_WEIGHTS) &&
+  JSON.stringify(state.assume) === JSON.stringify(DEFAULT_ASSUME);
+
+async function shareLink() {
+  const hash = await encodeState({
+    cls: $('cls').value, worn: $('worn').value, eye: $('eye').value,
+    ...(isDefault() ? {} : { weights: state.weights, assume: state.assume }),
+  });
+  return location.origin + location.pathname + '#' + hash;
+}
+
+async function applyHash() {
+  const s = await decodeState(location.hash);
+  if (!s) return false;
+  if (s.cls in CLASSES) $('cls').value = s.cls;
+  $('worn').value = s.worn;
+  $('eye').value = s.eye;
+  if (s.weights) state.weights = { ...structuredClone(DEFAULT_WEIGHTS), ...s.weights };
+  if (s.assume) state.assume = { ...DEFAULT_ASSUME, ...s.assume };
+  return true;
+}
+
 function init() {
   for (const [k, c] of Object.entries(CLASSES)) {
     const o = el('option', null, `${c.name} (${c.code})`);
@@ -223,7 +264,14 @@ function init() {
     run();
   });
   $('clear').addEventListener('click', () => { $('worn').value = ''; $('eye').value = ''; run(); });
-  run();
+  $('shareBtn').addEventListener('click', async () => copyText(await shareLink(), 'Link copied. Anyone who opens it sees this exact comparison.'));
+  $('discordBtn').addEventListener('click', async () => {
+    const r = state.last;
+    if (!r || !r.results.length) { $('copied').textContent = 'Nothing to copy yet.'; return; }
+    copyText(discordBlock(r.classKey, r.results, r.swaps, await shareLink()), 'Copied. Paste it into Discord.');
+  });
+  window.addEventListener('hashchange', async () => { if (await applyHash()) { renderWeights(); run(); } });
+  applyHash().then((fromLink) => { if (fromLink) renderWeights(); run(); });
 }
 
 init();
