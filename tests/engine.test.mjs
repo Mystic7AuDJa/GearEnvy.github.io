@@ -114,3 +114,18 @@ test('best in bag picks the gear Austin ended up wearing', () => {
   const names = r.gear.map((g) => g.name).sort();
   assert.ok(names.includes(cap.name) && names.includes(armor.name) && names.includes(legsF.name));
 });
+
+test('avoidance: aliases, 1 point worth 1% effective HP, value grows as it stacks', async () => {
+  const { value, derive: dv } = await import('../js/engine.js');
+  for (const l of ['Legs: Elusive Mage\'s Leggings of Slaying (+3 CRIT, +9 DODGE)', 'Helm: Elusive Bronze Helm | DEF 1 | AVOID +9', 'Helm: Elusive Bronze Helm (+9 AVOIDANCE)']) {
+    assert.equal(P(l).bonus.AVOID, 9, l);
+  }
+  const t = sumGear(base, [kChamp, cap, armor, legsF]);
+  const d0 = dv(t), v0 = value(d0, 'samurai');
+  const v1 = value({ ...d0, AVOID: 1 }, 'samurai');
+  // tank HP weight 0.07, HP 522: 0.07 * 522 * (1/0.99 - 1)
+  assert.ok(Math.abs((v1 - v0) - 0.07 * 522 * (1 / 0.99 - 1)) < 1e-9);
+  const step = (a) => value({ ...d0, AVOID: a + 1 }, 'samurai') - value({ ...d0, AVOID: a }, 'samurai');
+  assert.ok(step(30) > step(0), 'later points are worth more');
+  assert.ok(Number.isFinite(value({ ...d0, AVOID: 150 }, 'samurai')), 'capped, no divide by zero');
+});

@@ -3,7 +3,12 @@ import { CLASSES, ITEM_TYPES, DEFAULT_WEIGHTS, DEFAULT_ASSUME } from './data.js'
 const PRIMARY = ['STR', 'STA', 'INT', 'WIS', 'DEX', 'AGI'];
 // Printed base values on the item itself, as opposed to +N bonuses.
 const BASE_KEYS = { ATK: 'wATK', 'M.ATK': 'wMATK', DEF: 'gDEF', MDEF: 'gMDEF' };
-const STAT_ALIAS = { MATK: 'M.ATK', 'M.DAMAGE': 'M.DMG', MDMG: 'M.DMG', SPD: 'ASPD', AS: 'ASPD' };
+// Avoidance = flat 1% dodge/parry per point. Older /inv output printed it as DODGE.
+const STAT_ALIAS = {
+  MATK: 'M.ATK', 'M.DAMAGE': 'M.DMG', MDMG: 'M.DMG', SPD: 'ASPD', AS: 'ASPD',
+  DODGE: 'AVOID', AVOIDANCE: 'AVOID', AVD: 'AVOID', PARRY: 'AVOID', EVA: 'AVOID', EVASION: 'AVOID',
+};
+export const AVOID_CAP = 95;
 const SLOT_PREFIX = {
   weapon: 'Main Hand', 'main hand': 'Main Hand', mainhand: 'Main Hand',
   'two-handed': 'Main Hand', '2h': 'Main Hand',
@@ -132,7 +137,7 @@ export function derive(t) {
     MATK: g('wMATK') + g('INT'),
     DEF: g('gDEF') + 2 * g('STA') + Math.round((2 * g('STR')) / 3),
     MDEF: g('gMDEF') + 2 * g('WIS') + Math.round((2 * g('INT')) / 3),
-    MDMG: g('M.DMG'), CRIT: g('CRIT'), ASPD: g('ASPD'), DODGE: g('DODGE'),
+    MDMG: g('M.DMG'), CRIT: g('CRIT'), ASPD: g('ASPD'), AVOID: g('AVOID'),
     WIS: g('WIS'), DEX: g('DEX'), AGI: g('AGI'),
   };
 }
@@ -158,7 +163,10 @@ export function value(d, classKey, weights = DEFAULT_WEIGHTS, assume = DEFAULT_A
   const w = weights[CLASSES[classKey].role];
   const lines = [];
   const push = (stat, amt, wt) => { if (amt && wt) lines.push({ stat, amt, wt, pts: amt * wt }); };
-  for (const k of ['ATK', 'MATK', 'MDMG', 'DEF', 'MDEF', 'HP', 'WIS', 'DEX', 'AGI', 'DODGE']) push(k, d[k], w[k] || 0);
+  for (const k of ['ATK', 'MATK', 'MDMG', 'DEF', 'MDEF', 'HP', 'WIS', 'DEX', 'AGI']) push(k, d[k], w[k] || 0);
+  // Avoiding a% of hits stretches HP to HP / (1 - a); the stretch is valued like HP.
+  const a = Math.min(d.AVOID, AVOID_CAP) / 100;
+  if (d.AVOID) push('AVOID', d.AVOID, (w.HP * d.HP * (1 / (1 - a) - 1)) / d.AVOID);
   // CRIT and ASPD are percentages, so their worth is a slice of whichever damage stat the role uses.
   const magic = (w.MATK || 0) > (w.ATK || 0);
   const dmg = magic ? d.MATK : d.ATK;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 2026-12-06
+
+- Avoidance (AVOID / DODGE / PARRY / EVASION) counted as flat 1% dodge/parry per point
+- Avoidance valued as effective HP instead of a fixed weight; the DODGE weight box is gone
+
 ## 1.0.0 - 2026-12-06
 
 - Stat model fitted to Samurai gear sheets (HP, ATK, M.ATK, DEF, MDEF)

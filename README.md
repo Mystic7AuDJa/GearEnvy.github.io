@@ -47,8 +47,10 @@ Two parts.
 | MDEF | `gear MDEF + 2 x WIS + round(2/3 x INT)` |
 
 Combat rules from players: hit damage is `ATK x skill% - boss DEF`, M.DMG adds flat magic damage,
-CRIT is flat crit chance, ASPD is attack speed. CRIT and ASPD are valued as a percentage of your
-current ATK (M.ATK for casters).
+CRIT is flat crit chance, ASPD is attack speed, and Avoidance (AVOID, shown as DODGE in older
+`/inv` output) is a flat 1% dodge/parry chance per point. CRIT and ASPD are valued as a percentage of
+your current ATK (M.ATK for casters). Avoidance is valued as effective HP: avoiding a% of hits makes
+your HP last like `HP / (1 - a)`, so each extra point is worth a little more than the last.
 
 **Weights:** how much one point of each stat is worth to tanks, melee, ranged, casters and healers.
 These are guesses. Open **Weights** on the page to change them; your changes are saved in your browser

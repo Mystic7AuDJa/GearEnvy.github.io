@@ -181,7 +181,7 @@ function run() {
 function renderWeights() {
   const role = CLASSES[$('cls').value].role;
   const box = $('weights');
-  box.replaceChildren(el('p', 'hint', `Points per 1 of each stat for the ${role} role (all ${role} classes share these). CRIT and ASPD are worked out from your ATK, so they have no box.`));
+  box.replaceChildren(el('p', 'hint', `Points per 1 of each stat for the ${role} role (all ${role} classes share these). CRIT and ASPD are worked out from your ATK, and AVOID (1% dodge/parry per point) from your HP, so they have no box.`));
   const grid = el('div', 'wgrid');
   const w = state.weights[role];
   for (const k of Object.keys(DEFAULT_WEIGHTS[role])) {
