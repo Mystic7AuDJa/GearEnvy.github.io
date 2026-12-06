@@ -1,4 +1,4 @@
-import { CLASSES, DEFAULT_WEIGHTS, DEFAULT_ASSUME } from './data.js';
+import { CLASSES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, STAT_LABELS } from './data.js';
 import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
@@ -177,6 +177,29 @@ function run() {
   state.last = { classKey, results, swaps: bb.swaps };
 }
 
+function renderWeights() {
+  const role = CLASSES[$('cls').value].role;
+  const box = $('weights');
+  box.replaceChildren(el('p', 'hint', `Points per 1 of each stat for the ${role} role (all ${role} classes share these). CRIT and ASPD are worked out from your ATK, so they have no box.`));
+  const grid = el('div', 'wgrid');
+  const w = state.weights[role];
+  for (const k of Object.keys(DEFAULT_WEIGHTS[role])) {
+    const lab = el('label', null, STAT_LABELS[k] || k);
+    const inp = el('input');
+    Object.assign(inp, { type: 'number', step: '0.01', min: '0', value: w[k] });
+    inp.addEventListener('input', () => { w[k] = Math.max(0, parseFloat(inp.value) || 0); run(); });
+    lab.append(inp);
+    grid.append(lab);
+  }
+  const lab = el('label', null, 'Crit damage x');
+  const inp = el('input');
+  Object.assign(inp, { type: 'number', step: '0.05', min: '1', value: state.assume.critMult });
+  inp.addEventListener('input', () => { state.assume.critMult = Math.max(1, parseFloat(inp.value) || 1); run(); });
+  lab.append(inp);
+  grid.append(lab);
+  box.append(grid);
+}
+
 function init() {
   for (const [k, c] of Object.entries(CLASSES)) {
     const o = el('option', null, `${c.name} (${c.code})`);
@@ -186,8 +209,17 @@ function init() {
   $('cls').value = 'samurai';
   load();
   for (const id of ['cls', 'worn', 'eye']) $(id).addEventListener('input', run);
+  $('cls').addEventListener('change', renderWeights);
+  $('resetW').addEventListener('click', () => {
+    state.weights = structuredClone(DEFAULT_WEIGHTS);
+    state.assume = { ...DEFAULT_ASSUME };
+    renderWeights();
+    run();
+  });
+  renderWeights();
   $('example').addEventListener('click', () => {
     $('cls').value = EXAMPLE.cls; $('worn').value = EXAMPLE.worn; $('eye').value = EXAMPLE.eye;
+    renderWeights();
     run();
   });
   $('clear').addEventListener('click', () => { $('worn').value = ''; $('eye').value = ''; run(); });
