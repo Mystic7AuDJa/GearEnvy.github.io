@@ -2,7 +2,7 @@
 
 Is this better? Paste gear from the SevenSins `!raid` game and see if it beats what you're wearing.
 
-**Use it:** https://mystic7audja.github.io/GearEnvy/
+**Use it:** https://mystic7audja.github.io/GearEnvy.github.io/
 
 Static page, no sign-in, nothing leaves your browser.
 
