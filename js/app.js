@@ -1,0 +1,197 @@
+import { CLASSES, DEFAULT_WEIGHTS, DEFAULT_ASSUME } from './data.js';
+import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive } from './engine.js';
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+
+const STORE = 'gear-envy.v1';
+// Used when no stat line is pasted: roughly a fresh character, so CRIT/ASPD still get a sensible value.
+const FALLBACK_BASE = { STR: 40, STA: 40, INT: 40, WIS: 40, DEX: 40, AGI: 40 };
+
+const EXAMPLE = {
+  cls: 'samurai',
+  worn: `STR 48 | STA 77 | INT 13 | WIS 23 | DEX 35 | AGI 55 | HP 492 | ATK 67 | M.ATK 32 | DEF 189 | MDEF 58
+2H: Fortifying Iron Katana of the Champion | ATK 19 | M.ATK 19 | STR +1 | STA +9 | INT +1 | WIS +1 | DEX +1 | AGI +1
+Helm: Wooden Helm | DEF 1 | MDEF 1
+Chest: Wooden Armor | DEF 1 | MDEF 1
+Legs: Wooden Greaves | DEF 1 | MDEF 1`,
+  eye: `2H: Fortifying Iron Katana of Strength | T3 common | ATK 19 | M.ATK 19 | STR +5 | STA +8
+Helm: Insightful Mage's Cap of Precision | T5 common | DEF 31 | MDEF 46 | INT +14 | DEX +13
+Chest: Stalwart Bronze Armor of Agility | T2 common | DEF 25 | MDEF 14 | AGI +3
+Legs: Willful Silver Leggings of Fortitude | T3 common | DEF 31 | MDEF 46 | STA +5 | WIS +8
+Legs: Sturdy Silver Leggings of Insight | T3 common | DEF 31 | MDEF 46 | INT +2
+Weapon: Fortifying Iron Dagger (+8 STA) ATK 19`,
+};
+
+const state = { weights: structuredClone(DEFAULT_WEIGHTS), assume: { ...DEFAULT_ASSUME }, last: null };
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (!s) return;
+    if (s.cls in CLASSES) $('cls').value = s.cls;
+    $('worn').value = s.worn || '';
+    $('eye').value = s.eye || '';
+    if (s.weights) state.weights = { ...structuredClone(DEFAULT_WEIGHTS), ...s.weights };
+    if (s.assume) state.assume = { ...DEFAULT_ASSUME, ...s.assume };
+  } catch {
+    // storage blocked (private mode, embedded frame): run without it
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify({
+      cls: $('cls').value, worn: $('worn').value, eye: $('eye').value,
+      weights: state.weights, assume: state.assume,
+    }));
+  } catch { /* see load() */ }
+}
+
+const CHIP_NAMES = { MATK: 'M.ATK', MDMG: 'M.DMG' };
+const fmt = (n) => (n > 0 ? '+' : '') + (Math.abs(n) < 10 ? n.toFixed(1) : Math.round(n));
+
+function chips(change) {
+  const box = el('div', 'chips');
+  for (const [k, v] of Object.entries(change)) {
+    if (!v) continue;
+    box.append(el('span', `chip ${v > 0 ? 'pos' : 'neg'}`, `${CHIP_NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`));
+  }
+  return box;
+}
+
+function card(r, onWear) {
+  const c = el('div', `card ${r.verdict.key}`);
+  const head = el('div', 'card-head');
+  const v = el('span', 'verdict', r.verdict.label);
+  v.append(el('small', null, r.verdict.plain));
+  head.append(v);
+  if (r.delta != null) head.append(el('span', 'delta', `${fmt(r.delta)} pts`));
+  c.append(head, el('div', 'iname', r.item.name));
+
+  const bits = [r.item.slot + (r.item.twoHanded ? ' (2H)' : '')];
+  if (r.item.tier) bits.push(`T${r.item.tier}${r.item.rarity ? ' ' + r.item.rarity : ''}`);
+  if (r.replaced && r.replaced.length) bits.push('replaces ' + r.replaced.map((g) => g.name).join(' + '));
+  if (r.reason) bits.push(r.reason);
+  if (r.note) bits.push(r.note);
+  c.append(el('div', 'meta', bits.join(' · ')));
+  if (r.change) c.append(chips(r.change));
+
+  if (r.verdict.key !== 'no') {
+    const row = el('div', 'row');
+    const b = el('button', 'ghost small', 'I put this on');
+    b.type = 'button';
+    b.addEventListener('click', () => onWear(r.item));
+    row.append(b);
+    c.append(row);
+  }
+  return c;
+}
+
+const SLOT_WORDS = {
+  'Main Hand': ['weapon:', 'two-handed:', '2h:', 'main hand:'], Offhand: ['shield:', 'offhand:'],
+  Helm: ['helm:', 'head:'], Chest: ['chest:', 'body:'], Legs: ['legs:'], Necklace: ['necklace:'], Ring: ['ring:'],
+};
+
+function sheetLine(base, gear) {
+  const t = sumGear(base, gear), d = derive(t);
+  return `STR ${t.STR} | STA ${t.STA} | INT ${t.INT} | WIS ${t.WIS} | DEX ${t.DEX} | AGI ${t.AGI} | HP ${d.HP} | ATK ${d.ATK} | M.ATK ${d.MATK} | DEF ${d.DEF} | MDEF ${d.MDEF}`;
+}
+
+function wear(item) {
+  const text = $('worn').value;
+  const sheet = parseSheet(text);
+  const base = sheet ? baseFromSheet(sheet, parseList(text).items) : null;
+
+  const drop = [...SLOT_WORDS[item.slot] || []];
+  if (item.twoHanded) drop.push(...SLOT_WORDS.Offhand);
+  const lines = text.split('\n').filter((l) => l.trim() && !drop.some((w) => stripAnsi(l).trim().toLowerCase().startsWith(w)));
+  const prefix = item.twoHanded ? '2H' : { 'Main Hand': 'Weapon', Offhand: 'Shield' }[item.slot] || item.slot;
+  lines.push(`${prefix}: ${item.raw.replace(/^[A-Za-z0-9 -]{2,10}:\s*/, '')}`);
+
+  // Rewrite the stat line for the new loadout so it stays exact.
+  if (base) {
+    const i = lines.findIndex((l) => parseSheet(l));
+    const line = sheetLine(base, parseList(lines.join('\n')).items);
+    if (i >= 0) lines[i] = line; else lines.unshift(line);
+  }
+  $('worn').value = lines.join('\n');
+  run();
+}
+
+function run() {
+  const classKey = $('cls').value;
+  const status = $('status'), cards = $('cards'), best = $('best');
+  status.replaceChildren(); cards.replaceChildren(); best.replaceChildren();
+
+  const worn = parseList($('worn').value);
+  const eye = parseList($('eye').value);
+  const sheet = parseSheet($('worn').value);
+
+  let base;
+  if (sheet) {
+    base = baseFromSheet(sheet, worn.items);
+    const off = sheetCheck(sheet, base, worn.items);
+    if (off.length) {
+      status.append(el('p', 'warn', 'Your stat line doesn\'t match the worn items (' +
+        off.map((o) => `${o.stat} sheet ${o.sheet} vs ${o.calc}`).join(', ') +
+        '). A worn item is probably missing or mistyped, or this class uses a different formula.'));
+    } else {
+      status.append(el('p', 'ok', `Stat line matches your ${worn.items.length} worn item${worn.items.length === 1 ? '' : 's'}.`));
+    }
+  } else {
+    base = FALLBACK_BASE;
+    if ($('worn').value.trim()) status.append(el('p', 'warn', 'No stat line found, so totals are estimated. Paste the STR | STA | ... line from your gear view for exact numbers.'));
+  }
+  const skipped = [...worn.skipped, ...eye.skipped].filter((s) => !/\bSTR\s+\d+\b.*\bSTA\s+\d+/.test(s));
+  if (skipped.length) status.append(el('p', 'warn', `Couldn't read ${skipped.length} line${skipped.length === 1 ? '' : 's'}: ${skipped.slice(0, 3).join(' / ')}${skipped.length > 3 ? ' ...' : ''}`));
+
+  const ctx = { base, gear: worn.items, classKey, weights: state.weights, assume: state.assume };
+  state.last = { classKey, results: [], swaps: [] };
+  save();
+
+  if (!eye.items.length) {
+    cards.append(el('div', 'empty', 'Paste some gear in box 3 to see if you should want it.'));
+    return;
+  }
+
+  const order = { up: 0, side: 1, down: 2, no: 3 };
+  const results = eye.items.map((it) => compare(ctx, it))
+    .sort((a, b) => order[a.verdict.key] - order[b.verdict.key] || (b.delta || 0) - (a.delta || 0));
+  for (const r of results) cards.append(card(r, wear));
+
+  const bb = bestInBag(ctx, eye.items);
+  best.className = 'best';
+  best.append(el('h3', null, `Best loadout for ${CLASSES[classKey].name}`));
+  if (!bb.swaps.length) best.append(el('p', 'meta', 'Nothing here beats what you have on.'));
+  else {
+    const ol = el('ol');
+    for (const s of bb.swaps) ol.append(el('li', null, `${s.item.slot}: ${s.item.name} (${fmt(s.delta)} pts)`));
+    best.append(ol);
+  }
+  state.last = { classKey, results, swaps: bb.swaps };
+}
+
+function init() {
+  for (const [k, c] of Object.entries(CLASSES)) {
+    const o = el('option', null, `${c.name} (${c.code})`);
+    o.value = k;
+    $('cls').append(o);
+  }
+  $('cls').value = 'samurai';
+  load();
+  for (const id of ['cls', 'worn', 'eye']) $(id).addEventListener('input', run);
+  $('example').addEventListener('click', () => {
+    $('cls').value = EXAMPLE.cls; $('worn').value = EXAMPLE.worn; $('eye').value = EXAMPLE.eye;
+    run();
+  });
+  $('clear').addEventListener('click', () => { $('worn').value = ''; $('eye').value = ''; run(); });
+  run();
+}
+
+init();

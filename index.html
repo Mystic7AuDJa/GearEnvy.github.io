@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gear Envy - is this better?</title>
+  <meta name="description" content="Paste SevenSins raid gear and see if it beats what you're wearing.">
+  <meta property="og:title" content="Gear Envy">
+  <meta property="og:description" content="Is this better? Paste your SevenSins raid gear and find out.">
+  <meta name="theme-color" content="#0f1512">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="./">
+        <img src="icon.svg" alt="" width="36" height="36">
+        <span><b>Gear Envy</b><small>is this better? paste it and see</small></span>
+      </a>
+      <nav>
+        <a href="https://belthesar.github.io/sevensins-raid-tools/" target="_blank" rel="noopener">Raid Tools</a>
+        <a href="https://pastebin.com/ci4daCFB" target="_blank" rel="noopener">Raid Guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap grid">
+    <section class="panel inputs">
+      <label class="field">
+        <span class="lbl">1. Your class</span>
+        <select id="cls"></select>
+      </label>
+
+      <label class="field">
+        <span class="lbl">2. What you're wearing</span>
+        <span class="hint">Paste the stat line from your gear view (<code>STR 47 | STA 68 | ...</code>), then one line per worn item. Type items as they show in the gear menu, e.g. <code>2H: Wooden Katana | ATK 9 | M.ATK 9</code>.</span>
+        <textarea id="worn" rows="7" spellcheck="false" placeholder="STR 47 | STA 68 | INT 12 | WIS 22 | DEX 34 | AGI 54 | HP 438 | ATK 56 | M.ATK 21 | DEF 170 | MDEF 55
+2H: Wooden Katana | ATK 9 | M.ATK 9
+Helm: Wooden Helm | DEF 1 | MDEF 1"></textarea>
+      </label>
+
+      <label class="field">
+        <span class="lbl">3. Gear you're eyeing</span>
+        <span class="hint">Paste your <code>/inv</code> output, a trade post, or type lines yourself. Colour codes are fine.</span>
+        <textarea id="eye" rows="8" spellcheck="false" placeholder="Weapon: Adroit Bronze Sword of Celerity (+5 DEX, +3 ASPD) ATK 15
+Legs: Sturdy Silver Leggings of Insight (+2 INT, +72 HP) DEF 31 MDEF 46"></textarea>
+      </label>
+
+      <div class="row">
+        <button type="button" id="example" class="ghost">Load example</button>
+        <button type="button" id="clear" class="ghost">Clear</button>
+      </div>
+
+      <details class="weights">
+        <summary>Weights <span class="hint">how much each stat is worth to your role</span></summary>
+        <div id="weights"></div>
+        <div class="row">
+          <button type="button" id="resetW" class="ghost">Reset to defaults</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel results" aria-live="polite">
+      <div id="status" class="status"></div>
+      <div id="cards"></div>
+      <div id="best"></div>
+      <div class="row share">
+        <button type="button" id="shareBtn">Copy share link</button>
+        <button type="button" id="discordBtn">Copy for Discord</button>
+        <span id="copied" class="hint"></span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Fan tool for the <a href="https://www.twitch.tv/sevensins" target="_blank" rel="noopener">SevenSins</a> <code>!raid</code> game. Stat formulas fitted from real gear sheets; stat weights are guesses you can change. Class rules from TidusZecht's guide and Belthesar's Raid Tools.</p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
