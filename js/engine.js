@@ -1,4 +1,4 @@
-import { CLASSES, ITEM_TYPES, DEFAULT_WEIGHTS, DEFAULT_ASSUME } from './data.js';
+import { CLASSES, ITEM_TYPES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, WEAPON_BASE, PLATE_BASE, CLOTH_BASE, SHIELD_BASE } from './data.js';
 
 const PRIMARY = ['STR', 'STA', 'INT', 'WIS', 'DEX', 'AGI'];
 // Printed base values on the item itself, as opposed to +N bonuses.
@@ -75,6 +75,20 @@ function nameParts(it, typeWord) {
   if (type && type.twoHanded) it.twoHanded = true;
 }
 
+// Older /inv lines have no base values; fill them from the guide's material tables.
+function fillBase(it) {
+  if (Object.keys(it.base).length) return;
+  const type = ITEM_TYPES[it.baseType];
+  if (!type) return;
+  let v = null;
+  if (type.slot === 'Main Hand' && WEAPON_BASE[it.material] != null) {
+    it.base = { wATK: WEAPON_BASE[it.material], wMATK: WEAPON_BASE[it.material] };
+  } else if (it.baseType === 'shield') v = SHIELD_BASE[it.material];
+  else if (type.kind) v = (type.kind === 'plate' ? PLATE_BASE : CLOTH_BASE)[it.material]?.[type.piece];
+  if (v) it.base = { gDEF: v[0], gMDEF: v[1] };
+  if (Object.keys(it.base).length) it.baseFromTable = true;
+}
+
 const hasStats = (it) => Object.keys(it.bonus).length + Object.keys(it.base).length > 0;
 
 // Accepts /inv lines, gear-menu lines with pipes, item-inspect headers, and hand-typed lines like
@@ -142,6 +156,7 @@ export function parseList(text) {
   let pending = null;
   const keep = (it) => {
     if (!it.slot) { skipped.push(it.raw); return; }
+    fillBase(it);
     const key = it.slot + '|' + it.name + '|' + JSON.stringify(it.bonus) + JSON.stringify(it.base);
     if (seen.has(key)) return; // same item pasted twice (plain + coloured)
     seen.add(key);

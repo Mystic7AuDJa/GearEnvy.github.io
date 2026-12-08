@@ -79,6 +79,7 @@ function card(r, onWear) {
   const grade = [r.item.tier ? `T${r.item.tier}` : '', r.item.rarity || ''].filter(Boolean).join(' ');
   if (grade) bits.push(grade);
   if (r.item.highRoll) bits.push('★ high roll');
+  if (r.item.baseFromTable) bits.push('base stats from guide table');
   if (r.replaced && r.replaced.length) bits.push('replaces ' + r.replaced.map((g) => g.name).join(' + '));
   if (r.reason) bits.push(r.reason);
   if (r.note) bits.push(r.note);

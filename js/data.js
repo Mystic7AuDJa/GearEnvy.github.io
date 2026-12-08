@@ -1,5 +1,6 @@
 // Game tables for the SevenSins !raid minigame.
-// Class/equipment rules come from TidusZecht's raid guide and Belthesar's raid tools.
+// Class, equipment and skill rules come from TidusZecht's raid guide (edited Nov 30 2026)
+// and Belthesar's raid tools.
 
 export const CLASSES = {
   bard:       { name: 'Bard',       code: 'BRD', role: 'healer', main: 'WIS' },
@@ -18,22 +19,61 @@ const PLATE = ['samurai', 'ranger', 'chemist', 'knight', 'dragoon', 'ninja', 'fr
 const ALL = Object.keys(CLASSES);
 
 // base type word -> slot + who can use it. `materials` grants extra classes for that material only.
+// Raid guide (Nov 30 2026): only Daggers and Swords are one-handed.
 export const ITEM_TYPES = {
-  rod:      { slot: 'Main Hand', jobs: ['blackMage'] },
+  rod:      { slot: 'Main Hand', jobs: ['blackMage'], twoHanded: true },
   dagger:   { slot: 'Main Hand', jobs: ['blackMage', 'chemist', 'ninja'] },
-  staff:    { slot: 'Main Hand', jobs: ['whiteMage'] },
-  harp:     { slot: 'Main Hand', jobs: ['bard'] },
+  staff:    { slot: 'Main Hand', jobs: ['whiteMage'], twoHanded: true },
+  harp:     { slot: 'Main Hand', jobs: ['bard'], twoHanded: true },
   katana:   { slot: 'Main Hand', jobs: ['samurai'], twoHanded: true },
   sword:    { slot: 'Main Hand', jobs: ['knight', 'ninja', 'freelancer'] },
-  bow:      { slot: 'Main Hand', jobs: ['ranger'] },
-  spear:    { slot: 'Main Hand', jobs: ['dragoon'] },
-  shield:   { slot: 'Offhand', jobs: ['knight', 'freelancer'], materials: { wooden: ['blackMage', 'whiteMage'], bronze: ['blackMage', 'whiteMage'] } },
-  helm:     { slot: 'Helm', jobs: PLATE },
-  cap:      { slot: 'Helm', jobs: ALL },
-  armor:    { slot: 'Chest', jobs: PLATE },
-  robe:     { slot: 'Chest', jobs: ALL },
-  leggings: { slot: 'Legs', jobs: ALL },
-  greaves:  { slot: 'Legs', jobs: PLATE },
+  bow:      { slot: 'Main Hand', jobs: ['ranger'], twoHanded: true },
+  spear:    { slot: 'Main Hand', jobs: ['dragoon'], twoHanded: true },
+  shield:   { slot: 'Offhand', jobs: ['knight', 'freelancer'], materials: { wooden: ['blackMage', 'whiteMage'], bronze: ['blackMage', 'whiteMage', 'chemist'] } },
+  helm:     { slot: 'Helm', jobs: PLATE, kind: 'plate', piece: 0 },
+  cap:      { slot: 'Helm', jobs: ALL, kind: 'cloth', piece: 0 },
+  armor:    { slot: 'Chest', jobs: PLATE, kind: 'plate', piece: 1 },
+  robe:     { slot: 'Chest', jobs: ALL, kind: 'cloth', piece: 1 },
+  leggings: { slot: 'Legs', jobs: ALL, kind: 'cloth', piece: 2 },
+  greaves:  { slot: 'Legs', jobs: PLATE, kind: 'plate', piece: 2 },
+};
+
+// Material base values from the raid guide, used when a pasted line leaves them out.
+// Prefixes can add to these (a Stalwart Bronze Armor shows DEF 25 vs the table's 20).
+export const WEAPON_BASE = {
+  wooden: 9, bronze: 15, iron: 19, steel: 25, silver: 33, mythril: 44, orichalcum: 61, adamantite: 75,
+};
+// [helm, armor, greaves] as [DEF, MDEF]. Silver greaves are cut off in the guide; assumed equal to armor.
+export const PLATE_BASE = {
+  wooden: [[1, 1], [1, 1], [1, 1]],
+  bronze: [[10, 7], [20, 14], [20, 14]],
+  iron: [[20, 14], [39, 26], [39, 26]],
+  steel: [[29, 20], [58, 39], [58, 39]],
+  silver: [[39, 26], [76, 51], [76, 51]],
+  mythril: [[48, 32], [95, 64], [95, 64]],
+  orichalcum: [[58, 39], [114, 76], [114, 76]],
+  adamantite: [[67, 45], [133, 89], [133, 89]],
+  crystal: [[83, 58], [167, 117], [167, 117]],
+};
+// [cap, robe, leggings]
+export const CLOTH_BASE = {
+  cotton: [[1, 1], [1, 1], [1, 1]],
+  silk: [[9, 12], [16, 24], [16, 24]],
+  silver: [[16, 24], [31, 46], [31, 46]],
+  mythril: [[25, 36], [46, 69], [46, 69]],
+  "mage's": [[31, 46], [62, 92], [62, 92]],
+  mage: [[31, 46], [62, 92], [62, 92]],
+  wizard: [[39, 57], [77, 115], [77, 115]],
+  "wizard's": [[39, 57], [77, 115], [77, 115]],
+  luminous: [[46, 69], [92, 137], [92, 137]],
+  sage: [[54, 80], [107, 160], [107, 160]],
+  "sage's": [[54, 80], [107, 160], [107, 160]],
+  lord: [[70, 100], [140, 200], [140, 200]],
+  "lord's": [[70, 100], [140, 200], [140, 200]],
+};
+export const SHIELD_BASE = {
+  wooden: [1, 1], bronze: [10, 7], iron: [20, 14], steel: [29, 20], silver: [39, 26],
+  mythril: [48, 32], orichalcum: [58, 39], adamantite: [67, 45], crystal: [83, 58],
 };
 
 export const SLOTS = ['Main Hand', 'Offhand', 'Helm', 'Chest', 'Legs', 'Necklace', 'Ring'];

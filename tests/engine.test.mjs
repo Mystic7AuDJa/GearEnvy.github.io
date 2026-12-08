@@ -171,3 +171,29 @@ test('worn line written back by "I put this on" parses to the same item', async 
   assert.deepEqual(back.base, k.base);
   assert.equal(back.slot, k.slot);
 });
+
+test('guide: rods, bows, harps, spears, staves are two-handed; daggers and swords are not', () => {
+  for (const t of ['Rod', 'Bow', 'Harp', 'Spear', 'Staff', 'Katana']) assert.equal(P(`Iron ${t} | ATK 19`).twoHanded, true, t);
+  for (const t of ['Dagger', 'Sword']) assert.equal(P(`Iron ${t} | ATK 19`).twoHanded, false, t);
+  const sh = P('Shield: Bronze Shield | DEF 10 | MDEF 7');
+  assert.ok(!canEquip(sh, 'blackMage', [P('Weapon: Iron Rod | ATK 19 | M.ATK 19')]).ok, 'rod blocks shield');
+  assert.ok(canEquip(sh, 'blackMage', [P('Weapon: Iron Dagger | ATK 19 | M.ATK 19')]).ok, 'dagger allows shield');
+  assert.ok(canEquip(sh, 'chemist').ok, 'chemist bronze shield');
+  assert.ok(!canEquip(P('Shield: Iron Shield | DEF 20 | MDEF 14'), 'chemist').ok);
+});
+
+test('missing base values come from the material tables', () => {
+  const { items } = parseList([
+    'Weapon: Adroit Mythril Rod of Insight [II] (+8 INT, +11 DEX)',
+    'Legs: Elusive Mage\'s Leggings of Slaying (+3 CRIT, +9 DODGE)',
+    'Helm: Iron Helm (+2 STA)',
+    'Shield: Steel Shield (+1 STR)',
+    'Legs: Sturdy Silver Leggings of Insight (+2 INT, +72 HP) DEF 31 MDEF 46',
+  ].join('\n'));
+  assert.deepEqual(items[0].base, { wATK: 44, wMATK: 44 });
+  assert.deepEqual(items[1].base, { gDEF: 62, gMDEF: 92 });
+  assert.deepEqual(items[2].base, { gDEF: 20, gMDEF: 14 });
+  assert.deepEqual(items[3].base, { gDEF: 29, gMDEF: 20 });
+  assert.equal(items[4].baseFromTable, undefined, 'printed values win');
+  assert.equal(items[0].baseFromTable, true);
+});
