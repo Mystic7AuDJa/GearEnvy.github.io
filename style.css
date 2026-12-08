@@ -80,4 +80,22 @@ button:hover { filter: brightness(1.08); }
 .best ol { margin: 0; padding-left: 20px; }
 .best li { margin-bottom: 4px; }
 .share { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.skills { margin-bottom: 16px; }
+.skills-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 10px; }
+.skills-head h2 { margin: 0 auto 0 0; font-size: 18px; }
+.skills-head label { font-size: 13px; color: var(--dim); display: flex; flex-direction: column; gap: 2px; }
+.skills-head input, .skills-head select { width: 130px; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.slot { border: 1px solid var(--line); border-top: 4px solid var(--envy); border-radius: 8px; padding: 10px; }
+.slot.ult { border-top-color: var(--meh); }
+.slot .cmd { font: 600 12.5px ui-monospace, Consolas, monospace; color: var(--dim); }
+.slot .sname { font-weight: 700; margin: 2px 0 4px; }
+.slot .warnline { color: var(--pass); font-size: 12.5px; margin-top: 4px; }
+.ranked { margin-top: 12px; }
+.ranked summary { cursor: pointer; font-weight: 600; }
+.ranked table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+.ranked th, .ranked td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ranked td.num { font-family: ui-monospace, Consolas, monospace; text-align: right; white-space: nowrap; }
+.ranked tr.locked { color: var(--dim); opacity: .6; }
+.ranked tr.picked td:first-child { font-weight: 700; color: var(--envy); }
 .foot { color: var(--dim); font-size: 12.5px; padding-bottom: 24px; }

@@ -88,14 +88,30 @@ export function plan(classKey, level, focus = 'balanced') {
   return { role: roleOf(classKey), picks, third, extraNote: extra ? extra.note : null, ult: ults[0] || null, skills, ults };
 }
 
+// Ultimates fire once, so describe what they do rather than a rate.
+function ultText(s) {
+  const out = [];
+  if (s.hit) out.push(`${s.hit.toLocaleString('en-US')}% weapon${s.dot ? ` + ${s.dot.toLocaleString('en-US')}% over time` : ''}${s.ign ? ', ignores defense' : ''}`);
+  if (s.pDmg) out.push(`party +${s.pDmg}% damage for ${s.dur}s`);
+  if (s.pAspd) out.push(`party +${s.pAspd}% attack speed for ${s.dur}s`);
+  if (s.pDR) out.push(`party takes ${s.pDR}% less for ${s.dur}s`);
+  if (s.pDRn) out.push(`party avoids normal attacks for ${s.dur}s`);
+  if (s.sDR || s.sAvoid) out.push(`you avoid/ignore hits for ${s.dur}s`);
+  if (s.hpAll) out.push(`heals everyone ${s.hpAll}% max HP`);
+  if (s.shieldAll) out.push(`${s.shieldAll}% max HP shield on everyone`);
+  if (s.manual) out.push(s.manual[1]);
+  return out.join(', ');
+}
+
 // Short reason, built from the biggest contributors.
 export function why(r) {
+  if (r.skill.ult) return ultText(r.skill);
   const p = r.parts, out = [];
   if (p.dmg >= 1) out.push(`${Math.round(p.dmg)}% weapon/s`);
   if (p.party >= 1) out.push(`party dmg ≈ ${Math.round(p.party)}%/s`);
   if (p.mit >= 0.5) out.push(`party takes ${p.mit.toFixed(1)}% less`);
-  if (p.self >= 0.5) out.push(`${Math.round(p.self)}% avoid/DR uptime`);
-  if (p.heal >= 1) out.push(`heals ≈ ${Math.round(p.heal)} HP-units/s`);
+  if (p.self >= 0.5) out.push(`avoids or shrugs off ≈ ${Math.round(p.self)}% of hits`);
+  if (p.heal >= 1) out.push(`heals ≈ ${Math.round(p.heal)}% healing power/s`);
   if (p.selfHeal >= 1) out.push('self heal');
   if (p.threat) out.push('+threat');
   if (r.skill.manual) out.push(r.skill.manual[1]);

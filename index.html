@@ -73,6 +73,22 @@ Legs: Sturdy Silver Leggings of Insight (+2 INT, +72 HP) DEF 31 MDEF 46"></texta
     </section>
   </main>
 
+  <section class="wrap">
+    <div class="panel skills">
+      <div class="skills-head">
+        <h2 id="skillsTitle">Skills</h2>
+        <label>Level <input id="lvl" type="number" min="1" max="99" value="50"></label>
+        <label>Focus <select id="focus"></select></label>
+      </div>
+      <div id="loadout"></div>
+      <details class="ranked">
+        <summary>All skills, ranked</summary>
+        <div id="skillList"></div>
+      </details>
+      <p class="hint">Picks come from the raid guide's skill numbers turned into value per second, weighted for your role. The guide doesn't give boss attack speed, healing power or crit damage, so those are assumptions (see the README).</p>
+    </div>
+  </section>
+
   <footer class="wrap foot">
     <p>Fan tool for the <a href="https://www.twitch.tv/sevensins" target="_blank" rel="noopener">SevenSins</a> <code>!raid</code> game. Stat formulas fitted from real gear sheets; stat weights are guesses you can change. Class rules from TidusZecht's guide and Belthesar's Raid Tools.</p>
   </footer>

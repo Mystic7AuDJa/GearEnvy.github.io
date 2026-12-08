@@ -64,4 +64,6 @@ test('why() describes the main effects', () => {
   const r = plan('blackMage', 90).picks[0];
   assert.match(why(r), /weapon\/s/);
   assert.match(why(r), /party dmg/);
+  assert.match(why(plan('chemist', 50).ult), /heals everyone 100% max HP/);
+  assert.match(why(plan('blackMage', 90).ult), /13,000% weapon, ignores defense/);
 });

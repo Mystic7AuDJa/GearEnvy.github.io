@@ -1,5 +1,7 @@
 import { CLASSES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, STAT_LABELS } from './data.js';
 import { encodeState, decodeState, discordBlock } from './share.js';
+import { SKILLS } from './skills.js';
+import { plan, why, FOCUS } from './planner.js';
 import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive, itemLine } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
@@ -40,6 +42,8 @@ function load() {
     $('eye').value = s.eye || '';
     if (s.weights) state.weights = { ...structuredClone(DEFAULT_WEIGHTS), ...s.weights };
     if (s.assume) state.assume = { ...DEFAULT_ASSUME, ...s.assume };
+    if (s.lvl) $('lvl').value = s.lvl;
+    if (s.focus in FOCUS) $('focus').value = s.focus;
   } catch {
     // storage blocked (private mode, embedded frame): run without it
   }
@@ -49,7 +53,7 @@ function save() {
   try {
     localStorage.setItem(STORE, JSON.stringify({
       cls: $('cls').value, worn: $('worn').value, eye: $('eye').value,
-      weights: state.weights, assume: state.assume,
+      weights: state.weights, assume: state.assume, lvl: $('lvl').value, focus: $('focus').value,
     }));
   } catch { /* see load() */ }
 }
@@ -204,6 +208,52 @@ function renderWeights() {
   box.append(grid);
 }
 
+const level = () => Math.min(99, Math.max(1, parseInt($('lvl').value, 10) || 1));
+
+function renderSkills() {
+  const classKey = $('cls').value, lv = level(), focus = $('focus').value;
+  const p = plan(classKey, lv, focus);
+  state.plan = p;
+  $('skillsTitle').textContent = `Skills for ${CLASSES[classKey].name} (${p.role === 'dps' ? 'DPS' : p.role})`;
+
+  const slots = el('div', 'slots');
+  const slot = (cmd, r, ult) => {
+    const b = el('div', 'slot' + (ult ? ' ult' : ''));
+    b.append(el('div', 'cmd', cmd));
+    if (!r) { b.append(el('div', 'meta', ult ? 'Ultimates unlock at level 25.' : 'Nothing unlocked yet.')); return b; }
+    b.append(el('div', 'sname', r.skill.n), el('div', 'meta', why(r) || '—'));
+    if (r.skill.note) b.append(el('div', 'meta', r.skill.note));
+    if (r.skill.warn) b.append(el('div', 'warnline', 'Has a downside the score ignores: read the note.'));
+    return b;
+  };
+  slots.append(slot('!skill1', p.picks[0]), slot('!skill2', p.picks[1]));
+  if (p.third) slots.append(slot('!skill3', p.third));
+  slots.append(slot('!ultimate', p.ult, true));
+  const box = $('loadout');
+  box.replaceChildren(slots);
+  if (p.extraNote && !p.third) box.append(el('p', 'hint', `${p.extraNote} (not unlocked yet).`));
+
+  const picked = new Set([...p.picks, p.third, p.ult].filter(Boolean).map((r) => r.skill));
+  const table = el('table');
+  const head = el('tr');
+  for (const h of ['Skill', 'Lv', 'CD', 'Score', 'What it does for you']) head.append(el('th', null, h));
+  table.append(head);
+  const rows = [...p.skills, ...p.ults];
+  for (const s of SKILLS[classKey].filter((x) => x.lv > lv)) rows.push({ skill: s, locked: true });
+  for (const r of rows) {
+    const tr = el('tr', r.locked ? 'locked' : picked.has(r.skill) ? 'picked' : '');
+    tr.append(
+      el('td', null, r.skill.n + (r.skill.ult ? ' (ult)' : '')),
+      el('td', 'num', String(r.skill.lv)),
+      el('td', 'num', r.skill.ult ? 'once' : `${r.skill.cd}s`),
+      el('td', 'num', r.locked ? '—' : r.total.toFixed(0)),
+      el('td', null, r.locked ? `unlocks at level ${r.skill.lv}` : [why(r), r.skill.note].filter(Boolean).join(' · ')),
+    );
+    table.append(tr);
+  }
+  $('skillList').replaceChildren(table);
+}
+
 async function copyText(text, msg) {
   let ok = false;
   try {
@@ -227,7 +277,7 @@ const isDefault = () => JSON.stringify(state.weights) === JSON.stringify(DEFAULT
 
 async function shareLink() {
   const hash = await encodeState({
-    cls: $('cls').value, worn: $('worn').value, eye: $('eye').value,
+    cls: $('cls').value, worn: $('worn').value, eye: $('eye').value, lvl: level(), focus: $('focus').value,
     ...(isDefault() ? {} : { weights: state.weights, assume: state.assume }),
   });
   return location.origin + location.pathname + '#' + hash;
@@ -241,6 +291,8 @@ async function applyHash() {
   $('eye').value = s.eye;
   if (s.weights) state.weights = { ...structuredClone(DEFAULT_WEIGHTS), ...s.weights };
   if (s.assume) state.assume = { ...DEFAULT_ASSUME, ...s.assume };
+  if (s.lvl) $('lvl').value = s.lvl;
+  if (s.focus in FOCUS) $('focus').value = s.focus;
   return true;
 }
 
@@ -251,9 +303,15 @@ function init() {
     $('cls').append(o);
   }
   $('cls').value = 'samurai';
+  for (const [k, f] of Object.entries(FOCUS)) {
+    const o = el('option', null, f.label);
+    o.value = k;
+    $('focus').append(o);
+  }
   load();
   for (const id of ['cls', 'worn', 'eye']) $(id).addEventListener('input', run);
   $('cls').addEventListener('change', renderWeights);
+  for (const id of ['cls', 'lvl', 'focus']) $(id).addEventListener('input', () => { renderSkills(); save(); });
   $('resetW').addEventListener('click', () => {
     state.weights = structuredClone(DEFAULT_WEIGHTS);
     state.assume = { ...DEFAULT_ASSUME };
@@ -264,6 +322,7 @@ function init() {
   $('example').addEventListener('click', () => {
     $('cls').value = EXAMPLE.cls; $('worn').value = EXAMPLE.worn; $('eye').value = EXAMPLE.eye;
     renderWeights();
+    renderSkills();
     run();
   });
   $('clear').addEventListener('click', () => { $('worn').value = ''; $('eye').value = ''; run(); });
@@ -271,10 +330,10 @@ function init() {
   $('discordBtn').addEventListener('click', async () => {
     const r = state.last;
     if (!r || !r.results.length) { $('copied').textContent = 'Nothing to copy yet.'; return; }
-    copyText(discordBlock(r.classKey, r.results, r.swaps, await shareLink()), 'Copied. Paste it into Discord.');
+    copyText(discordBlock(r.classKey, r.results, r.swaps, await shareLink(), state.plan), 'Copied. Paste it into Discord.');
   });
-  window.addEventListener('hashchange', async () => { if (await applyHash()) { renderWeights(); run(); } });
-  applyHash().then((fromLink) => { if (fromLink) renderWeights(); run(); });
+  window.addEventListener('hashchange', async () => { if (await applyHash()) { renderWeights(); run(); renderSkills(); } });
+  applyHash().then((fromLink) => { if (fromLink) renderWeights(); run(); renderSkills(); });
 }
 
 init();

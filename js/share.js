@@ -17,6 +17,8 @@ export async function encodeState(s) {
     e: stripAnsi(s.eye || '').trim(),
     ...(s.weights ? { k: s.weights } : {}),
     ...(s.assume ? { a: s.assume } : {}),
+    ...(s.lvl ? { l: s.lvl } : {}),
+    ...(s.focus ? { f: s.focus } : {}),
   });
   const raw = new TextEncoder().encode(json);
   if (typeof CompressionStream === 'function') return 'z' + b64url(await pipe(raw, new CompressionStream('deflate-raw')));
@@ -31,7 +33,7 @@ export async function decodeState(hash) {
     if (h[0] === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
     else if (h[0] !== 'j') return null;
     const o = JSON.parse(new TextDecoder().decode(bytes));
-    return { cls: o.c, worn: o.w || '', eye: o.e || '', weights: o.k || null, assume: o.a || null };
+    return { cls: o.c, worn: o.w || '', eye: o.e || '', weights: o.k || null, assume: o.a || null, lvl: o.l || null, focus: o.f || null };
   } catch {
     return null;
   }
@@ -48,7 +50,7 @@ function changeText(change) {
 }
 
 // Discord renders ```ansi blocks with colour. Message limit is 2000 characters.
-export function discordBlock(classKey, results, swaps, link = '') {
+export function discordBlock(classKey, results, swaps, link = '', skillPlan = null) {
   const build = (color, detail, keep) => {
     const c = (code, t) => (color ? `${ESC}[1;${code}m${t}${ESC}[0m` : t);
     const lines = [`Gear Envy - ${CLASSES[classKey].name}`];
@@ -60,6 +62,10 @@ export function discordBlock(classKey, results, swaps, link = '') {
     }
     if (keep < results.length) lines.push(`...and ${results.length - keep} more`);
     if (swaps.length) lines.push('', 'Best: ' + swaps.map((s) => s.item.name).join(' + '));
+    if (skillPlan && skillPlan.picks.length) {
+      const sk = [...skillPlan.picks, skillPlan.third].filter(Boolean).map((r) => r.skill.n).join(' + ');
+      lines.push(`Skills: ${sk}${skillPlan.ult ? ` | Ult: ${skillPlan.ult.skill.n}` : ''}`);
+    }
     return '```' + (color ? 'ansi' : '') + '\n' + lines.join('\n') + '\n```' + (link ? '\n' + link : '');
   };
   const fits = (t) => [...t].length <= DISCORD_LIMIT;
