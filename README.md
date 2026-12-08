@@ -39,6 +39,32 @@ Each item gets a verdict:
 **Copy share link** puts everything in the URL so others see the same comparison.
 **Copy for Discord** gives a coloured block (under 2000 characters) with the link.
 
+## Skill picks
+
+Set your level and a focus (Balanced, Damage, Survival). The Skills panel shows what to put in
+`!skill1`, `!skill2`, `!skill3` (Chemist from 50, White Mage from 90) and `!ultimate`, plus every
+skill ranked, with locked ones greyed out.
+
+Skill numbers are the raid guide's (edited Nov 30 2026). Each skill becomes value per second:
+
+- **Damage:** total % of weapon (hits + damage over time) / cooldown. Ignoring defense counts as x1.15,
+  "+X% under 50% HP" as half of X, "always crits" at the crit multiplier.
+- **Party buffs:** +damage, +damage taken on the boss, attack speed and crit, times uptime
+  (buff length / cooldown), against a party doing about 900% of your weapon per second.
+- **Mitigation:** party damage reduction and boss damage-down, times uptime. Protect/Shell-type
+  effects only cover normal attacks or casts, so they count half.
+- **Self defense:** dodge, parry and damage reduction uptime. "Dodges the next 2 normal attacks"
+  assumes the boss swings every 3 seconds. A second avoidance skill only counts time the first
+  doesn't already cover.
+- **Healing:** healing power per second; 1% max HP counts as 15% healing power; party heals and
+  shields count for 6 people.
+- **Ultimates** are once per battle, so their value is spread over a 60 second fight.
+
+Role weights: DPS mostly damage and party buffs; tanks weigh self defense and party mitigation
+heavily; healers weigh healing double. Damage and Survival focus shift those weights.
+A few skills can't be reduced to numbers (Mimic, revives, Encore, Zanmaken) and carry a fixed
+value with a note. Chocobo Kick is flagged: it kicks you from the raid unless Chonk is fed.
+
 ## How it scores
 
 Two parts.
@@ -73,8 +99,11 @@ when you paste your stat line. Without it the page estimates and says so.
   your stat line doesn't match the formulas.
 - DEX and AGI don't change anything on the gear sheet, so their real effect is unknown (weighted 0.1).
 - Necklace and Ring: unless the bot's `useable by:` list is pasted, they're treated as wearable by everyone.
-- Katana is the only weapon known to be two-handed. Other two-handers are detected from a `Two-handed:` or `2H:` prefix.
-- Chemist gear: the raid guide says cloth only, Raid Tools allows plate. This follows Raid Tools.
+- Prefix and suffix bonuses aren't listed in the guide. When a pasted line has no ATK/DEF numbers,
+  the guide's material table fills them in, which misses prefix bonuses (Stalwart adds DEF).
+- Skill picks rest on assumptions the guide doesn't state: boss swing speed, healing power, crit
+  damage, party size and fight length. They're good for comparing skills within a class, not for
+  exact numbers.
 
 ## Run locally
 
@@ -92,7 +121,7 @@ npm test
 
 ## Credits
 
-Game by SevenSins. Class and equipment rules from TidusZecht's
+Game by SevenSins. Class, equipment and skill data from TidusZecht's
 [raid guide](https://pastebin.com/ci4daCFB) and Belthesar's
 [SevenSins Raid Tools](https://belthesar.github.io/sevensins-raid-tools/).
 Damage math credits in the guide go to Xyfreak and Rabidamoeba.

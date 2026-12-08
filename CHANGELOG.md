@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 - 2026-12-07
+
+- Skills panel: best !skill1/!skill2/!skill3/!ultimate for your class, level and focus
+- All ten classes' skills from the Nov 30 raid guide, ranked with reasons
+- Rods, bows, harps, spears and staves are two-handed (blocks shields)
+- Chemists can use Bronze shields
+- Missing ATK/DEF on pasted lines filled from the guide's material tables
+- Share links and the Discord block include level, focus and skill picks
+
 ## 1.2.0 - 2026-12-06
 
 - Reads GilgamEXP item inspects (name line + stats line), on one or two lines
