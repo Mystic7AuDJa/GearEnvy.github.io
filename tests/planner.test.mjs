@@ -1,0 +1,67 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SKILLS, EXTRA_SLOT } from '../js/skills.js';
+import { CLASSES } from '../js/data.js';
+import { plan, parts, score, why } from '../js/planner.js';
+
+test('every class has skills, all unlock levels and cooldowns are sane', () => {
+  for (const k of Object.keys(CLASSES)) {
+    assert.ok(SKILLS[k] && SKILLS[k].length >= 10, k);
+    for (const s of SKILLS[k]) {
+      assert.ok(s.lv >= 1 && s.lv <= 99, `${k} ${s.n}`);
+      if (!s.ult) assert.ok(s.cd > 0, `${k} ${s.n} needs a cooldown`);
+    }
+  }
+});
+
+test('only unlocked skills are picked; two normal skills and one ultimate', () => {
+  for (const k of Object.keys(CLASSES)) {
+    for (const lv of [5, 25, 50, 99]) {
+      const p = plan(k, lv);
+      for (const r of [...p.picks, p.ult, p.third].filter(Boolean)) assert.ok(r.skill.lv <= lv, `${k} L${lv} ${r.skill.n}`);
+      assert.ok(p.picks.length <= 2);
+      assert.equal(new Set(p.picks.map((r) => r.skill.n)).size, p.picks.length, 'no duplicates');
+      if (lv < 25) assert.equal(p.ult, null);
+    }
+  }
+});
+
+test('extra slot only at the guide level and only for allowed skills', () => {
+  assert.equal(plan('chemist', 49).third, null);
+  assert.match(plan('chemist', 50).third.skill.n, /potion/i);
+  assert.equal(plan('whiteMage', 89).third, null);
+  assert.ok(['Shell', 'Protect'].includes(plan('whiteMage', 90).third.skill.n));
+  assert.equal(plan('samurai', 99).third, null);
+});
+
+test('uptime math: Iaijutsu is permanent +20% parry, Bio keeps +3% damage taken up', () => {
+  const iai = SKILLS.samurai.find((s) => s.n === 'Iaijutsu');
+  assert.equal(parts(iai).self, 20);
+  assert.ok(Math.abs(parts(iai).dmg - 400 / 6) < 1e-9);
+  const bio = SKILLS.blackMage.find((s) => s.n === 'Bio');
+  assert.ok(Math.abs(parts(bio).party - 900 * 0.03) < 1e-9);
+});
+
+test('second avoidance skill only counts uncovered time', () => {
+  const he = SKILLS.samurai.find((s) => s.n === 'Hagakure');
+  const te = SKILLS.samurai.find((s) => s.n === 'Third Eye');
+  const alone = score(te, 'samurai').parts.self;
+  const after = score(te, 'samurai', 'balanced', undefined, [parts(he)]).parts.self;
+  assert.equal(alone, 50);
+  assert.equal(after, 25);
+});
+
+test('role picks match expectations', () => {
+  const names = (k, lv, f) => plan(k, lv, f).picks.map((r) => r.skill.n);
+  assert.deepEqual(names('blackMage', 90), ['Bio', 'Firaga']);
+  assert.ok(names('knight', 90, 'damage').includes('Holy Strike'));
+  assert.ok(names('knight', 90, 'survival').includes('Sentinel'));
+  assert.equal(plan('ninja', 90).ult.skill.n, 'Shadow Clone Line');
+  assert.ok(plan('freelancer', 30).ult.skill.warn, 'chocobo kick is flagged');
+});
+
+test('why() describes the main effects', () => {
+  const r = plan('blackMage', 90).picks[0];
+  assert.match(why(r), /weapon\/s/);
+  assert.match(why(r), /party dmg/);
+});
