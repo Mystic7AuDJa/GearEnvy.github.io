@@ -2,7 +2,7 @@ import { CLASSES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, STAT_LABELS, BUILDS, FILL_LAB
 import { encodeState, decodeState, discordBlock } from './share.js';
 import { SKILLS } from './skills.js';
 import { plan, why, FOCUS } from './planner.js';
-import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive, itemLine, skillSpeed, skillCooldown, resolveWeights, castsPerFight, nextCastAgi } from './engine.js';
+import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive, itemLine, skillSpeed, skillCooldown, resolveWeights, castsPerFight, nextCastAgi, avoidType } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -71,7 +71,8 @@ function chips(change) {
   const box = el('div', 'chips');
   for (const [k, v] of Object.entries(change)) {
     if (!v) continue;
-    const txt = k === 'SPEED' ? `skill speed ${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%` : `${CHIP_NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`;
+    const name = k === 'AVOID' ? avoidType($('cls').value) : CHIP_NAMES[k] || k;
+    const txt = k === 'SPEED' ? `skill speed ${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%` : `${name} ${v > 0 ? '+' : ''}${v}`;
     box.append(el('span', `chip ${v > 0 ? 'pos' : 'neg'}`, txt));
   }
   return box;

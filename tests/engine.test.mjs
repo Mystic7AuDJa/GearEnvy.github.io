@@ -115,18 +115,25 @@ test('best in bag picks the gear Austin ended up wearing', () => {
   assert.ok(names.includes(cap.name) && names.includes(armor.name) && names.includes(legsF.name));
 });
 
-test('avoidance: aliases, 1 point worth 1% effective HP, value grows as it stacks', async () => {
-  const { value, derive: dv } = await import('../js/engine.js');
+test('avoidance: aliases; AVOID goes to the class avoid type on top of built-in rates, normal attacks only', async () => {
+  const { value, derive: dv, hitChance, avoidType } = await import('../js/engine.js');
   for (const l of ['Legs: Elusive Mage\'s Leggings of Slaying (+3 CRIT, +9 DODGE)', 'Helm: Elusive Bronze Helm | DEF 1 | AVOID +9', 'Helm: Elusive Bronze Helm (+9 AVOIDANCE)']) {
     assert.equal(P(l).bonus.AVOID, 9, l);
   }
+  assert.equal(avoidType('samurai'), 'parry');
+  assert.equal(avoidType('knight'), 'block');
+  assert.equal(avoidType('dragoon'), 'dodge');
+  // Samurai: 25% parry + 10% dodge built in
+  assert.ok(Math.abs(hitChance('samurai') - 0.75 * 0.9) < 1e-12);
+  assert.ok(Math.abs(hitChance('samurai', 3) - 0.72 * 0.9) < 1e-12);
   const t = sumGear(base, [kChamp, cap, armor, legsF]);
-  const d0 = dv(t), v0 = value(d0, 'samurai');
-  const v1 = value({ ...d0, AVOID: 1 }, 'samurai');
-  // tank HP weight 0.07, HP 522: 0.07 * 522 * (1/0.99 - 1)
-  assert.ok(Math.abs((v1 - v0) - 0.07 * 522 * (1 / 0.99 - 1)) < 1e-9);
-  const step = (a) => value({ ...d0, AVOID: a + 1 }, 'samurai') - value({ ...d0, AVOID: a }, 'samurai');
-  assert.ok(step(30) > step(0), 'later points are worth more');
+  const d0 = dv(t);
+  const gain = value({ ...d0, AVOID: 3 }, 'samurai') - value(d0, 'samurai');
+  const stretch = (h) => 1 / (0.5 * h + 0.5);
+  assert.ok(Math.abs(gain - 0.07 * d0.HP * (stretch(0.72 * 0.9) - stretch(0.675))) < 1e-9);
+  // same 3 points are worth more on a Samurai (already avoids) than on a White Mage (avoids nothing)
+  const perHp = (k) => (value({ ...d0, AVOID: 3 }, k, { HP: 1, flat: true, main: 'STA' }) - value(d0, k, { HP: 1, flat: true, main: 'STA' }));
+  assert.ok(perHp('samurai') > perHp('whiteMage'));
   assert.ok(Number.isFinite(value({ ...d0, AVOID: 150 }, 'samurai')), 'capped, no divide by zero');
 });
 

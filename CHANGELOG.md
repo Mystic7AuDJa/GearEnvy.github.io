@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 - 2026-12-10
+
+- AVOID adds to the class's own roll: parry for Samurai, block for Knight, dodge for others
+- Built-in class dodge/parry/block from the guide counted, so AVOID is worth more on tanks
+- Avoidance only protects against boss normal attacks (assumed half of boss damage)
+- Cards and the Discord block say "parry +3" / "block +3" instead of "AVOID +3"
+
 ## 1.6.0 - 2026-12-10
 
 - Fight length setting (default 120s): skills counted in whole uses per fight

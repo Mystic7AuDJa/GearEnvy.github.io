@@ -1,5 +1,5 @@
 import { CLASSES } from './data.js';
-import { stripAnsi } from './engine.js';
+import { stripAnsi, avoidType } from './engine.js';
 
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -46,9 +46,9 @@ const COLOR = { up: '32', side: '33', down: '31', no: '30' };
 const NAMES = { MATK: 'M.ATK', MDMG: 'M.DMG' };
 export const DISCORD_LIMIT = 2000;
 
-function changeText(change) {
+function changeText(change, classKey) {
   return Object.entries(change || {}).filter(([, v]) => v)
-    .map(([k, v]) => (k === 'SPEED' ? `skill speed ${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%` : `${NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`)).join(', ');
+    .map(([k, v]) => (k === 'SPEED' ? `skill speed ${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%` : `${k === 'AVOID' ? avoidType(classKey) : NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`)).join(', ');
 }
 
 // Discord renders ```ansi blocks with colour. Message limit is 2000 characters.
@@ -59,7 +59,7 @@ export function discordBlock(classKey, results, swaps, link = '', skillPlan = nu
     for (const r of results.slice(0, keep)) {
       const d = r.delta != null ? ` (${r.delta > 0 ? '+' : ''}${r.delta.toFixed(1)})` : '';
       lines.push(`${c(COLOR[r.verdict.key], r.verdict.label)} ${r.item.name}${d}`);
-      const why = r.reason || [changeText(r.change), r.casts && r.casts.length ? `${r.casts.join(', ')} per fight` : ''].filter(Boolean).join('; ');
+      const why = r.reason || [changeText(r.change, classKey), r.casts && r.casts.length ? `${r.casts.join(', ')} per fight` : ''].filter(Boolean).join('; ');
       if (detail && why) lines.push(`   ${why}`);
     }
     if (keep < results.length) lines.push(`...and ${results.length - keep} more`);

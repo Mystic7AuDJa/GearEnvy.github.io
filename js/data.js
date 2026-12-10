@@ -76,6 +76,22 @@ export const SHIELD_BASE = {
   mythril: [48, 32], orichalcum: [58, 39], adamantite: [67, 45], crystal: [83, 58],
 };
 
+// Built-in avoidance per class (raid guide) and which one the AVOID stat adds to: parry for
+// Samurai, block for Knight, dodge for everyone else. Each is a separate roll against normal
+// attacks; boss casts can't be avoided this way.
+export const CLASS_AVOID = {
+  dragoon:    { type: 'dodge', dodge: 25, parry: 10 },
+  knight:     { type: 'block', block: 25, dodge: 5, parry: 5 },
+  samurai:    { type: 'parry', parry: 25, dodge: 10 },
+  ranger:     { type: 'dodge', dodge: 10 },
+  freelancer: { type: 'dodge', dodge: 5, parry: 5 },
+  ninja:      { type: 'dodge', dodge: 5, parry: 5 },
+  bard:       { type: 'dodge' },
+  blackMage:  { type: 'dodge' },
+  chemist:    { type: 'dodge' },
+  whiteMage:  { type: 'dodge' },
+};
+
 export const SLOTS = ['Main Hand', 'Offhand', 'Helm', 'Chest', 'Legs', 'Necklace', 'Ring'];
 
 // How much one point of each derived stat is worth, per role. Guesses; editable in the app.
@@ -107,7 +123,8 @@ export const DMG_STAT = { blackMage: 'MATK', whiteMage: 'MATK' }; // everyone el
 export const MAIN_MARGIN = 0.25; // main stat stays at least this far ahead per point
 
 // fightLen: raids run up to 2 minutes, and later rounds go close to the timer.
-export const DEFAULT_ASSUME = { critMult: 1.5, aspdShare: 0.5, fightLen: 120 };
+// normalShare: part of boss damage that is normal attacks (the part dodge/parry/block can stop).
+export const DEFAULT_ASSUME = { critMult: 1.5, aspdShare: 0.5, fightLen: 120, normalShare: 0.5 };
 
 export const STAT_LABELS = {
   ATK: 'ATK', MATK: 'M.ATK', MDMG: 'M.DMG', DEF: 'DEF', MDEF: 'MDEF', HP: 'HP',

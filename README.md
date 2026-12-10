@@ -113,10 +113,25 @@ Attack speed (ASPD) does not change cooldowns.
 
 Combat rules from players: hit damage is `ATK x skill% - boss DEF`, M.DMG adds flat magic damage,
 CRIT is 1% crit chance per point, ASPD speeds up basic attacks only (counted as half your damage),
-AGI speeds up skills (the other half), and Avoidance (AVOID, shown as DODGE in older
-`/inv` output) is a flat 1% dodge/parry chance per point. CRIT and ASPD are valued as a percentage of
-your current ATK (M.ATK for casters). Avoidance is valued as effective HP: avoiding a% of hits makes
-your HP last like `HP / (1 - a)`, so each extra point is worth a little more than the last.
+AGI speeds up skills (the other half). CRIT and ASPD are valued as a percentage of your current ATK
+(M.ATK for casters).
+
+Avoidance (AVOID, shown as DODGE in older `/inv` output) is 1% per point of your class's own
+defensive roll, on top of the built-in rates from the guide:
+
+| Class | AVOID adds to | Built in |
+|---|---|---|
+| Samurai | parry | 25% parry, 10% dodge |
+| Knight | block | 25% block, 5% dodge, 5% parry |
+| Dragoon | dodge | 25% dodge, 10% parry |
+| Ranger | dodge | 10% dodge |
+| Ninja, Freelancer | dodge | 5% dodge, 5% parry |
+| Healers, Black Mage | dodge | none |
+
+Dodge, parry and block are separate rolls, and only boss normal attacks can be avoided (casts
+can't, except through skills like Smoke Bomb). Avoidance is valued as effective HP: with half of
+boss damage assumed to be normal attacks, HP lasts like `HP / (0.5 x hit chance + 0.5)`. Points
+are worth more on classes that already avoid a lot.
 
 **Weights:** how much one point of each stat is worth to tanks, melee, ranged, casters and healers.
 These are guesses. Open **Weights** on the page to change them; your changes are saved in your browser

@@ -1,4 +1,4 @@
-import { CLASSES, ITEM_TYPES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, BUILDS, DMG_STAT, MAIN_MARGIN, WEAPON_BASE, PLATE_BASE, CLOTH_BASE, SHIELD_BASE } from './data.js';
+import { CLASSES, ITEM_TYPES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, BUILDS, DMG_STAT, MAIN_MARGIN, CLASS_AVOID, WEAPON_BASE, PLATE_BASE, CLOTH_BASE, SHIELD_BASE } from './data.js';
 
 const PRIMARY = ['STR', 'STA', 'INT', 'WIS', 'DEX', 'AGI'];
 // Printed base values on the item itself, as opposed to +N bonuses.
@@ -321,15 +321,30 @@ export function resolveWeights(classKey, build = 'auto', roleWeights = DEFAULT_W
   return w;
 }
 
+// Chance a boss normal attack lands: dodge, parry and block are separate rolls.
+export function hitChance(classKey, gearAvoid = 0) {
+  const c = CLASS_AVOID[classKey] || { type: 'dodge' };
+  const rates = { dodge: c.dodge || 0, parry: c.parry || 0, block: c.block || 0 };
+  rates[c.type] += gearAvoid;
+  return ['dodge', 'parry', 'block'].reduce((p, k) => p * (1 - Math.min(rates[k], AVOID_CAP) / 100), 1);
+}
+
+export const avoidType = (classKey) => (CLASS_AVOID[classKey] || { type: 'dodge' }).type;
+
 export function value(d, classKey, weights = DEFAULT_WEIGHTS, assume = DEFAULT_ASSUME) {
   const w = weights.flat ? weights : weights[CLASSES[classKey].role];
   const lines = [];
   const push = (stat, amt, wt) => { if (amt && wt) lines.push({ stat, amt, wt, pts: amt * wt }); };
   for (const k of ['ATK', 'MATK', 'MDMG', 'DEF', 'MDEF', 'HP', 'WIS', 'DEX']) push(k, d[k], w[k] || 0);
   if (w.MAIN) push('MAIN', d[w.main], w.MAIN);
-  // Avoiding a% of hits stretches HP to HP / (1 - a); the stretch is valued like HP.
-  const a = Math.min(d.AVOID, AVOID_CAP) / 100;
-  if (d.AVOID) push('AVOID', d.AVOID, (w.HP * d.HP * (1 / (1 - a) - 1)) / d.AVOID);
+  // AVOID adds to the class's own avoidance (Samurai parry, Knight block, others dodge) on top of
+  // its built-in rates. Only normal attacks can be avoided, so the HP stretch is
+  // 1 / (normalShare x hitChance + castShare); the part gear AVOID adds is valued like HP.
+  if (d.AVOID) {
+    const ns = assume.normalShare ?? 0.5;
+    const stretch = (gearAvoid) => 1 / (ns * hitChance(classKey, gearAvoid) + (1 - ns));
+    push('AVOID', d.AVOID, (w.HP * d.HP * (stretch(d.AVOID) - stretch(0))) / d.AVOID);
+  }
   // CRIT (1% crit chance per point) and ASPD are percentages, so their worth is a slice of whichever
   // damage stat the role uses. ASPD only speeds up basic attacks; AGI's skill speed covers the rest.
   const magic = (w.MATK || 0) > (w.ATK || 0);
