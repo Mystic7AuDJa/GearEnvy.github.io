@@ -46,7 +46,7 @@ export const DISCORD_LIMIT = 2000;
 
 function changeText(change) {
   return Object.entries(change || {}).filter(([, v]) => v)
-    .map(([k, v]) => `${NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`).join(', ');
+    .map(([k, v]) => (k === 'SPEED' ? `skill speed ${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%` : `${NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`)).join(', ');
 }
 
 // Discord renders ```ansi blocks with colour. Message limit is 2000 characters.

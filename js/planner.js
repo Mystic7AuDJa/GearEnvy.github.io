@@ -1,5 +1,6 @@
 import { CLASSES } from './data.js';
 import { SKILLS, EXTRA_SLOT } from './skills.js';
+import { skillSpeed } from './engine.js';
 
 // Everything here is an assumption the guide doesn't state; README lists them.
 export const PLAN_ASSUME = {
@@ -13,6 +14,7 @@ export const PLAN_ASSUME = {
   party: 6,         // targets a party-wide heal or shield lands on
   hpToHeal: 15,     // 1% max HP healed counted as 15% healing power
   normalShare: 0.5, // share of boss damage that is normal attacks (the rest casts)
+  speed: 0,         // skill speed from AGI (fraction); cooldowns are divided by 1 + speed
 };
 
 const ROLE = { melee: 'dps', ranged: 'dps', caster: 'dps', tank: 'tank', healer: 'healer' };
@@ -30,7 +32,8 @@ export const FOCUS = {
 };
 
 export function parts(s, a = PLAN_ASSUME) {
-  const per = s.ult ? a.battle : s.cd;
+  // Guide cooldowns already include class speed (Ninja, Ranger); AGI speed is applied on top.
+  const per = s.ult ? a.battle : s.cd / (1 + (a.speed || 0));
   const u = s.dur ? Math.min(1, s.dur / per) : 0;
   let hit = s.hit || 0;
   if (s.ign) hit *= a.ignDef;
@@ -67,9 +70,10 @@ export function score(s, classKey, focus = 'balanced', a = PLAN_ASSUME, have = [
   return { total, parts: p };
 }
 
-export function plan(classKey, level, focus = 'balanced') {
+export function plan(classKey, level, focus = 'balanced', agi = 0) {
+  const A = { ...PLAN_ASSUME, speed: skillSpeed(agi) };
   const open = SKILLS[classKey].filter((s) => s.lv <= level);
-  const rank = (list) => list.map((s) => ({ skill: s, ...score(s, classKey, focus) })).sort((x, y) => y.total - x.total);
+  const rank = (list) => list.map((s) => ({ skill: s, ...score(s, classKey, focus, A) })).sort((x, y) => y.total - x.total);
   const skills = rank(open.filter((s) => !s.ult));
   const ults = rank(open.filter((s) => s.ult));
   // Greedy: best skill first, then the best addition given what is already picked.
@@ -77,7 +81,7 @@ export function plan(classKey, level, focus = 'balanced') {
   const pickNext = (allowed) => {
     const have = picks.map((r) => r.parts);
     const cands = open.filter((s) => !s.ult && allowed(s) && !picks.some((r) => r.skill === s))
-      .map((s) => ({ skill: s, ...score(s, classKey, focus, PLAN_ASSUME, have) }))
+      .map((s) => ({ skill: s, ...score(s, classKey, focus, A, have) }))
       .sort((x, y) => y.total - x.total);
     return cands[0] || null;
   };

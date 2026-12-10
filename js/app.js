@@ -2,7 +2,7 @@ import { CLASSES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, STAT_LABELS } from './data.js
 import { encodeState, decodeState, discordBlock } from './share.js';
 import { SKILLS } from './skills.js';
 import { plan, why, FOCUS } from './planner.js';
-import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive, itemLine } from './engine.js';
+import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive, itemLine, skillSpeed, skillCooldown } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -65,7 +65,8 @@ function chips(change) {
   const box = el('div', 'chips');
   for (const [k, v] of Object.entries(change)) {
     if (!v) continue;
-    box.append(el('span', `chip ${v > 0 ? 'pos' : 'neg'}`, `${CHIP_NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`));
+    const txt = k === 'SPEED' ? `skill speed ${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%` : `${CHIP_NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`;
+    box.append(el('span', `chip ${v > 0 ? 'pos' : 'neg'}`, txt));
   }
   return box;
 }
@@ -185,6 +186,7 @@ function run() {
   state.last = { classKey, results, swaps: bb.swaps };
 }
 
+
 function renderWeights() {
   const role = CLASSES[$('cls').value].role;
   const box = $('weights');
@@ -212,7 +214,9 @@ const level = () => Math.min(99, Math.max(1, parseInt($('lvl').value, 10) || 1))
 
 function renderSkills() {
   const classKey = $('cls').value, lv = level(), focus = $('focus').value;
-  const p = plan(classKey, lv, focus);
+  const sheet = parseSheet($('worn').value);
+  const agi = sheet ? sheet.AGI : 0;
+  const p = plan(classKey, lv, focus, agi);
   state.plan = p;
   $('skillsTitle').textContent = `Skills for ${CLASSES[classKey].name} (${p.role === 'dps' ? 'DPS' : p.role})`;
 
@@ -231,6 +235,9 @@ function renderSkills() {
   slots.append(slot('!ultimate', p.ult, true));
   const box = $('loadout');
   box.replaceChildren(slots);
+  box.append(el('p', 'hint', agi
+    ? `AGI ${agi}: skills come back ${(skillSpeed(agi) * 100).toFixed(1)}% faster (cooldown ÷ ${(1 + skillSpeed(agi)).toFixed(3)}). Ultimates aren't affected.`
+    : 'Paste your stat line in box 2 to see cooldowns with your AGI.'));
   if (p.extraNote && !p.third) box.append(el('p', 'hint', `${p.extraNote} (not unlocked yet).`));
 
   const picked = new Set([...p.picks, p.third, p.ult].filter(Boolean).map((r) => r.skill));
@@ -245,7 +252,7 @@ function renderSkills() {
     tr.append(
       el('td', null, r.skill.n + (r.skill.ult ? ' (ult)' : '')),
       el('td', 'num', String(r.skill.lv)),
-      el('td', 'num', r.skill.ult ? 'once' : `${r.skill.cd}s`),
+      el('td', 'num', r.skill.ult ? 'once' : agi ? `${skillCooldown(r.skill.cd, agi).toFixed(2)}s (${r.skill.cd})` : `${r.skill.cd}s`),
       el('td', 'num', r.locked ? '—' : r.total.toFixed(0)),
       el('td', null, r.locked ? `unlocks at level ${r.skill.lv}` : [why(r), r.skill.note].filter(Boolean).join(' · ')),
     );
@@ -311,7 +318,7 @@ function init() {
   load();
   for (const id of ['cls', 'worn', 'eye']) $(id).addEventListener('input', run);
   $('cls').addEventListener('change', renderWeights);
-  for (const id of ['cls', 'lvl', 'focus']) $(id).addEventListener('input', () => { renderSkills(); save(); });
+  for (const id of ['cls', 'lvl', 'focus', 'worn']) $(id).addEventListener('input', () => { renderSkills(); save(); });
   $('resetW').addEventListener('click', () => {
     state.weights = structuredClone(DEFAULT_WEIGHTS);
     state.assume = { ...DEFAULT_ASSUME };

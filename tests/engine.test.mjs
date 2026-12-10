@@ -197,3 +197,23 @@ test('missing base values come from the material tables', () => {
   assert.equal(items[4].baseFromTable, undefined, 'printed values win');
   assert.equal(items[0].baseFromTable, true);
 });
+
+test('skill cooldowns: base / (1 + AGI / (AGI + 200)), all seven observed values', async () => {
+  const { skillCooldown } = await import('../js/engine.js');
+  const r2 = (x) => Math.round(x * 100) / 100;
+  for (const [agi, base, shown] of [[71, 6, 4.75], [71, 12, 9.51], [71, 9, 7.13], [71, 18, 14.26], [76, 6, 4.70], [76, 12, 9.41], [76, 9, 7.06]]) {
+    assert.equal(r2(skillCooldown(base, agi)), shown, `AGI ${agi}, ${base}s`);
+  }
+});
+
+test('ASPD only counts toward basic attacks; AGI is valued as skill speed', async () => {
+  const { value } = await import('../js/engine.js');
+  const t = sumGear(base, [kChamp, cap, armor, legsF]);
+  const d0 = derive(t);
+  const aspd = value({ ...d0, ASPD: 10 }, 'ninja') - value(d0, 'ninja');
+  assert.ok(Math.abs(aspd - 0.01 * d0.ATK * 0.5 * 10) < 1e-9);
+  const celerity = P('Helm: Stalwart Iron Helm of Celerity | DEF 27 | MDEF 14 | ASPD +5');
+  const nimble = P('Helm: Nimble Bronze Helm of Evasion | DEF 10 | MDEF 7 | AGI +5 | AVOID +3');
+  const r = compare({ base, gear: [kChamp, celerity, armor, legsF], classKey: 'samurai' }, nimble);
+  assert.ok(r.change.SPEED > 0 && r.change.AGI === 5 && r.change.ASPD === -5);
+});

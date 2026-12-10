@@ -80,17 +80,20 @@ export const SLOTS = ['Main Hand', 'Offhand', 'Helm', 'Chest', 'Legs', 'Necklace
 
 // How much one point of each derived stat is worth, per role. Guesses; editable in the app.
 // Tank numbers make 1 STA (6 HP + 2 DEF) come out near 1.0.
+// SPEED is per 1% skill speed on top of the damage it adds (support skills cycling faster).
 export const DEFAULT_WEIGHTS = {
-  tank:   { ATK: 0.6, MATK: 0,   MDMG: 0,    DEF: 0.3,  MDEF: 0.3, HP: 0.07, WIS: 0,   DEX: 0.1, AGI: 0.1 },
-  melee:  { ATK: 1.0, MATK: 0,   MDMG: 0,    DEF: 0.15, MDEF: 0.15, HP: 0.03, WIS: 0,  DEX: 0.1, AGI: 0.1 },
-  ranged: { ATK: 1.0, MATK: 0,   MDMG: 0,    DEF: 0.15, MDEF: 0.15, HP: 0.03, WIS: 0,  DEX: 0.1, AGI: 0.1 },
-  caster: { ATK: 0,   MATK: 1.0, MDMG: 0.67, DEF: 0.15, MDEF: 0.2, HP: 0.03, WIS: 0,   DEX: 0.1, AGI: 0.1 },
-  healer: { ATK: 0,   MATK: 0.3, MDMG: 0.2,  DEF: 0.15, MDEF: 0.2, HP: 0.04, WIS: 0.6, DEX: 0.1, AGI: 0.1 },
+  tank:   { ATK: 0.6, MATK: 0,   MDMG: 0,    DEF: 0.3,  MDEF: 0.3, HP: 0.07, WIS: 0,   DEX: 0.1, SPEED: 0.3 },
+  melee:  { ATK: 1.0, MATK: 0,   MDMG: 0,    DEF: 0.15, MDEF: 0.15, HP: 0.03, WIS: 0,  DEX: 0.1, SPEED: 0 },
+  ranged: { ATK: 1.0, MATK: 0,   MDMG: 0,    DEF: 0.15, MDEF: 0.15, HP: 0.03, WIS: 0,  DEX: 0.1, SPEED: 0 },
+  caster: { ATK: 0,   MATK: 1.0, MDMG: 0.67, DEF: 0.15, MDEF: 0.2, HP: 0.03, WIS: 0,   DEX: 0.1, SPEED: 0 },
+  healer: { ATK: 0,   MATK: 0.3, MDMG: 0.2,  DEF: 0.15, MDEF: 0.2, HP: 0.04, WIS: 0.6, DEX: 0.1, SPEED: 0.8 },
 };
 
-export const DEFAULT_ASSUME = { critMult: 1.5 };
+// aspdShare: part of your damage that comes from basic attacks; ASPD only speeds those up.
+// The rest is skills, which AGI speeds up.
+export const DEFAULT_ASSUME = { critMult: 1.5, aspdShare: 0.5 };
 
 export const STAT_LABELS = {
   ATK: 'ATK', MATK: 'M.ATK', MDMG: 'M.DMG', DEF: 'DEF', MDEF: 'MDEF', HP: 'HP',
-  WIS: 'WIS (raw)', DEX: 'DEX', AGI: 'AGI', AVOID: 'AVOID', CRIT: 'CRIT', ASPD: 'ASPD',
+  WIS: 'WIS (raw)', DEX: 'DEX', SPEED: 'Skill speed (per 1%)', AVOID: 'AVOID', CRIT: 'CRIT', ASPD: 'ASPD',
 };

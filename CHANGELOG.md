@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 - 2026-12-10
+
+- AGI speeds up skills: cooldown = base / (1 + AGI / (AGI + 200)), fitted to in-game cooldowns
+- Skills panel shows your real cooldowns when your stat line is pasted
+- ASPD only counts toward basic attacks; AGI is scored as skill speed
+- CRIT counted as 1% crit chance per point
+- Remedy's shield and Esuna's heal hit one ally, not the whole party
+
 ## 1.3.0 - 2026-12-07
 
 - Skills panel: best !skill1/!skill2/!skill3/!ultimate for your class, level and focus

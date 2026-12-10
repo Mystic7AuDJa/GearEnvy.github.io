@@ -227,6 +227,11 @@ export function sumGear(base, gear) {
   return t;
 }
 
+// Skill cooldowns are divided by 1 + AGI / (AGI + 200). Fitted to seven Samurai cooldowns at
+// AGI 71 and 76, exact to the hundredth. Attack speed (ASPD) does not touch cooldowns.
+export const skillSpeed = (agi) => Math.max(0, agi) / (Math.max(0, agi) + 200);
+export const skillCooldown = (base, agi) => base / (1 + skillSpeed(agi));
+
 // Fitted to five Samurai gear sheets, all stats exact. ATK from STR is only confirmed for Samurai.
 export function derive(t) {
   const g = (k) => t[k] || 0;
@@ -238,6 +243,7 @@ export function derive(t) {
     MDEF: g('gMDEF') + 2 * g('WIS') + Math.round((2 * g('INT')) / 3),
     MDMG: g('M.DMG'), CRIT: g('CRIT'), ASPD: g('ASPD'), AVOID: g('AVOID'),
     WIS: g('WIS'), DEX: g('DEX'), AGI: g('AGI'),
+    SPEED: skillSpeed(g('AGI')),
   };
 }
 
@@ -262,16 +268,19 @@ export function value(d, classKey, weights = DEFAULT_WEIGHTS, assume = DEFAULT_A
   const w = weights[CLASSES[classKey].role];
   const lines = [];
   const push = (stat, amt, wt) => { if (amt && wt) lines.push({ stat, amt, wt, pts: amt * wt }); };
-  for (const k of ['ATK', 'MATK', 'MDMG', 'DEF', 'MDEF', 'HP', 'WIS', 'DEX', 'AGI']) push(k, d[k], w[k] || 0);
+  for (const k of ['ATK', 'MATK', 'MDMG', 'DEF', 'MDEF', 'HP', 'WIS', 'DEX']) push(k, d[k], w[k] || 0);
   // Avoiding a% of hits stretches HP to HP / (1 - a); the stretch is valued like HP.
   const a = Math.min(d.AVOID, AVOID_CAP) / 100;
   if (d.AVOID) push('AVOID', d.AVOID, (w.HP * d.HP * (1 / (1 - a) - 1)) / d.AVOID);
-  // CRIT and ASPD are percentages, so their worth is a slice of whichever damage stat the role uses.
+  // CRIT (1% crit chance per point) and ASPD are percentages, so their worth is a slice of whichever
+  // damage stat the role uses. ASPD only speeds up basic attacks; AGI's skill speed covers the rest.
   const magic = (w.MATK || 0) > (w.ATK || 0);
   const dmg = magic ? d.MATK : d.ATK;
   const dmgW = magic ? w.MATK : w.ATK;
+  const basic = assume.aspdShare ?? 0.5;
   push('CRIT', d.CRIT, 0.01 * dmg * (assume.critMult - 1) * dmgW);
-  push('ASPD', d.ASPD, 0.01 * dmg * dmgW);
+  push('ASPD', d.ASPD, 0.01 * dmg * basic * dmgW);
+  if (d.AGI) push('AGI', d.AGI, (100 * d.SPEED * (0.01 * dmg * (1 - basic) * dmgW + (w.SPEED || 0))) / d.AGI);
   return lines.reduce((a, l) => a + l.pts, 0);
 }
 

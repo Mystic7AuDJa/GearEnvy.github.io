@@ -59,6 +59,9 @@ Skill numbers are the raid guide's (edited Nov 30 2026). Each skill becomes valu
 - **Healing:** healing power per second; 1% max HP counts as 15% healing power; party heals and
   shields count for 6 people.
 - **Ultimates** are once per battle, so their value is spread over a 60 second fight.
+- **AGI:** paste your stat line in box 2 and cooldowns shrink by your AGI, which raises the uptime
+  of short buffs. Ninja and Ranger cooldowns in the guide already include class speed; AGI is
+  applied on top of those (not yet confirmed in game).
 
 Role weights: DPS mostly damage and party buffs; tanks weigh self defense and party mitigation
 heavily; healers weigh healing double. Damage and Survival focus shift those weights.
@@ -78,9 +81,14 @@ Two parts.
 | M.ATK | `weapon M.ATK + INT` |
 | DEF | `gear DEF + 2 x STA + round(2/3 x STR)` |
 | MDEF | `gear MDEF + 2 x WIS + round(2/3 x INT)` |
+| Skill cooldown | `base / (1 + AGI / (AGI + 200))`, ultimates excluded |
+
+The cooldown formula matches seven in-game cooldowns at AGI 71 and 76 to the hundredth of a second.
+Attack speed (ASPD) does not change cooldowns.
 
 Combat rules from players: hit damage is `ATK x skill% - boss DEF`, M.DMG adds flat magic damage,
-CRIT is flat crit chance, ASPD is attack speed, and Avoidance (AVOID, shown as DODGE in older
+CRIT is 1% crit chance per point, ASPD speeds up basic attacks only (counted as half your damage),
+AGI speeds up skills (the other half), and Avoidance (AVOID, shown as DODGE in older
 `/inv` output) is a flat 1% dodge/parry chance per point. CRIT and ASPD are valued as a percentage of
 your current ATK (M.ATK for casters). Avoidance is valued as effective HP: avoiding a% of hits makes
 your HP last like `HP / (1 - a)`, so each extra point is worth a little more than the last.
@@ -97,7 +105,7 @@ when you paste your stat line. Without it the page estimates and says so.
 - Formulas are only confirmed on Samurai. If a Ranger's ATK comes from DEX instead of STR, Ranger
   scores are off. A stat line plus worn items from other classes will settle it. The page warns when
   your stat line doesn't match the formulas.
-- DEX and AGI don't change anything on the gear sheet, so their real effect is unknown (weighted 0.1).
+- DEX doesn't change anything on the gear sheet, so its real effect is unknown (weighted 0.1).
 - Necklace and Ring: unless the bot's `useable by:` list is pasted, they're treated as wearable by everyone.
 - Prefix and suffix bonuses aren't listed in the guide. When a pasted line has no ATK/DEF numbers,
   the guide's material table fills them in, which misses prefix bonuses (Stalwart adds DEF).
