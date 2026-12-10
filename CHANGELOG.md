@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1 - 2026-12-10
+
+- New chocobo icon for the header, browser tab, phone home screen and link previews
+
 ## 1.7.0 - 2026-12-10
 
 - AVOID adds to the class's own roll: parry for Samurai, block for Knight, dodge for others
