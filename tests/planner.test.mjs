@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SKILLS, EXTRA_SLOT } from '../js/skills.js';
 import { CLASSES } from '../js/data.js';
-import { plan, parts, score, why } from '../js/planner.js';
+import { plan, parts, score, why, PLAN_ASSUME } from '../js/planner.js';
+const PLAN_FAST = { ...PLAN_ASSUME, speed: 76 / 276 };
 
 test('every class has skills, all unlock levels and cooldowns are sane', () => {
   for (const k of Object.keys(CLASSES)) {
@@ -66,4 +67,18 @@ test('why() describes the main effects', () => {
   assert.match(why(r), /party dmg/);
   assert.match(why(plan('chemist', 50).ult), /heals everyone 100% max HP/);
   assert.match(why(plan('blackMage', 90).ult), /13,000% weapon, ignores defense/);
+});
+
+test('AGI shortens planner cooldowns but not ultimates', () => {
+  const iai = SKILLS.samurai.find((s) => s.n === 'Iaijutsu');
+  const slow = parts(iai), fast = parts(iai, { ...PLAN_FAST });
+  assert.ok(Math.abs(fast.dmg / slow.dmg - (1 + 76 / 276)) < 1e-9);
+  const tsu = SKILLS.samurai.find((s) => s.n === 'Tsubame Gaeshi');
+  assert.equal(parts(tsu, { ...PLAN_FAST }).dmg, parts(tsu).dmg);
+});
+
+test('Remedy and Esuna heal one ally, so Remedy no longer tops the Chemist list', () => {
+  const p = plan('chemist', 50);
+  assert.notEqual(p.picks[0].skill.n, 'Remedy');
+  assert.ok(!SKILLS.whiteMage.find((s) => s.n === 'Esuna').hpAll);
 });
