@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1 - 2026-12-10
+
+- ASPD is worth nothing to Black Mage and White Mage (casters' attacks aren't sped up)
+- M.DMG for casters no longer rises with ASPD
+
 ## 1.9.0 - 2026-12-10
 
 - M.DMG only adds to basic attacks and ultimate hits, for Black Mage and White Mage

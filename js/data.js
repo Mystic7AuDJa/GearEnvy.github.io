@@ -121,7 +121,8 @@ export const BUILDS = {
 export const FILL_LABELS = { DMG: 'Damage stat', DEF: 'DEF', MDEF: 'MDEF', HP: 'HP', WIS: 'WIS (raw)', DEX: 'DEX', SPEED: 'Skill speed (per 1%)' };
 export const DMG_STAT = { blackMage: 'MATK', whiteMage: 'MATK' }; // everyone else: ATK
 // Classes whose basic attacks are magic: M.DMG adds flat damage to each of their basic attacks and
-// to each hit of their ultimate. Everyone else gets nothing from M.DMG.
+// to each hit of their ultimate. Everyone else gets nothing from M.DMG. ASPD doesn't speed up these
+// casters' attacks, so it's worth nothing to them.
 export const MAGIC_AUTO = ['blackMage', 'whiteMage'];
 export const MAIN_MARGIN = 0.25; // main stat stays at least this far ahead per point
 

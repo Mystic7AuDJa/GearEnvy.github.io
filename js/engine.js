@@ -335,7 +335,7 @@ export function hitChance(classKey, gearAvoid = 0) {
 export function mdmgRatio(d, assume = DEFAULT_ASSUME) {
   const b = assume.aspdShare ?? 0.5;
   const T = assume.fightLen ?? 120;
-  const swings = (T / (assume.basicEvery ?? 3)) * (1 + (d.ASPD || 0) / 100);
+  const swings = T / (assume.basicEvery ?? 3); // ASPD doesn't speed up caster attacks
   const skillPct = (T / (assume.basicEvery ?? 3)) * ((1 - b) / b) * (1 + effectiveSpeed(d.AGI || 0, assume.skills, T));
   const ult = assume.ult || null;
   const ultPct = ult ? ((ult.hit || 0) + (ult.dot || 0)) / 100 : 0;
@@ -366,10 +366,12 @@ export function value(d, classKey, weights = DEFAULT_WEIGHTS, assume = DEFAULT_A
   const dmgW = magic ? w.MATK : w.ATK;
   const basic = assume.aspdShare ?? 0.5;
   push('CRIT', d.CRIT, 0.01 * dmg * (assume.critMult - 1) * dmgW);
-  // A basic attack from a magic class also carries its flat M.DMG, so ASPD is worth more with it.
-  const perSwing = dmg + (MAGIC_AUTO.includes(classKey) ? d.MDMG : 0);
-  push('ASPD', d.ASPD, 0.01 * perSwing * basic * dmgW);
-  if (d.MDMG && MAGIC_AUTO.includes(classKey)) push('MDMG', d.MDMG, (w.MATK || 0) * mdmgRatio(d, assume));
+  // Casters (magic basic attacks) get nothing from ASPD; they get M.DMG instead.
+  if (MAGIC_AUTO.includes(classKey)) {
+    if (d.MDMG) push('MDMG', d.MDMG, (w.MATK || 0) * mdmgRatio(d, assume));
+  } else {
+    push('ASPD', d.ASPD, 0.01 * dmg * basic * dmgW);
+  }
   // AGI pays out in whole extra skill uses per fight, so it is scored on cast counts when the
   // picked skills are known, and on the smooth curve otherwise.
   const sp = effectiveSpeed(d.AGI, assume.skills, assume.fightLen);
