@@ -29,6 +29,8 @@ export const FOCUS = {
   balanced: { label: 'Balanced', m: {} },
   damage: { label: 'Damage', m: { dmg: 1.5, party: 1.2, mit: 0.5, self: 0.5, heal: 0.5, selfHeal: 0.5 } },
   survival: { label: 'Survival', m: { dmg: 0.6, party: 0.8, mit: 1.6, self: 1.6, heal: 1.6, selfHeal: 1.6 } },
+  healer: { label: 'Healing', m: { dmg: 0.5, party: 1, mit: 1.2, self: 0.6, heal: 1.6, selfHeal: 1 } },
+  support: { label: 'Support', m: { dmg: 0.6, party: 1.6, mit: 1.4, self: 0.6, heal: 1.2, selfHeal: 0.6 } },
 };
 
 export function parts(s, a = PLAN_ASSUME) {

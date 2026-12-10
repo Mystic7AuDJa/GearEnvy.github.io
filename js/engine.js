@@ -1,4 +1,4 @@
-import { CLASSES, ITEM_TYPES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, WEAPON_BASE, PLATE_BASE, CLOTH_BASE, SHIELD_BASE } from './data.js';
+import { CLASSES, ITEM_TYPES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, BUILDS, DMG_STAT, MAIN_MARGIN, WEAPON_BASE, PLATE_BASE, CLOTH_BASE, SHIELD_BASE } from './data.js';
 
 const PRIMARY = ['STR', 'STA', 'INT', 'WIS', 'DEX', 'AGI'];
 // Printed base values on the item itself, as opposed to +N bonuses.
@@ -242,7 +242,7 @@ export function derive(t) {
     DEF: g('gDEF') + 2 * g('STA') + Math.round((2 * g('STR')) / 3),
     MDEF: g('gMDEF') + 2 * g('WIS') + Math.round((2 * g('INT')) / 3),
     MDMG: g('M.DMG'), CRIT: g('CRIT'), ASPD: g('ASPD'), AVOID: g('AVOID'),
-    WIS: g('WIS'), DEX: g('DEX'), AGI: g('AGI'),
+    STR: g('STR'), STA: g('STA'), INT: g('INT'), WIS: g('WIS'), DEX: g('DEX'), AGI: g('AGI'),
     SPEED: skillSpeed(g('AGI')),
   };
 }
@@ -264,11 +264,44 @@ export function sheetCheck(sheet, base, gear) {
   return off;
 }
 
+// What one more point of each primary stat is worth under flat weights `w` (no main-stat bonus).
+// AGI uses the skill-speed slope at about 70 AGI and a typical damage stat of 80.
+export function primaryWorth(w) {
+  const dmgW = Math.max(w.ATK || 0, w.MATK || 0);
+  return {
+    STR: (w.ATK || 0) + (2 / 3) * (w.DEF || 0),
+    STA: 6 * (w.HP || 0) + 2 * (w.DEF || 0),
+    INT: (w.MATK || 0) + (2 / 3) * (w.MDEF || 0),
+    WIS: 2 * (w.MDEF || 0) + (w.WIS || 0),
+    DEX: w.DEX || 0,
+    AGI: 100 * (200 / 270 ** 2) * ((w.SPEED || 0) + 0.01 * 80 * 0.5 * dmgW),
+  };
+}
+
+// Flat weights for a class and build. Auto = the per-role table. A build puts the class's main stat
+// first (a bonus that keeps it MAIN_MARGIN ahead of the next best stat), then the build's fill weights.
+export function resolveWeights(classKey, build = 'auto', roleWeights = DEFAULT_WEIGHTS, buildFill = null) {
+  const cls = CLASSES[classKey];
+  if (build === 'auto' || !BUILDS[build]) return { ...roleWeights[cls.role], flat: true, MAIN: 0, main: cls.main };
+  const f = { ...BUILDS[build].fill, ...(buildFill || {}) };
+  const dmg = DMG_STAT[classKey] || 'ATK';
+  const w = {
+    ATK: dmg === 'ATK' ? f.DMG : 0, MATK: dmg === 'MATK' ? f.DMG : 0, MDMG: dmg === 'MATK' ? 0.67 * f.DMG : 0,
+    DEF: f.DEF, MDEF: f.MDEF, HP: f.HP, WIS: f.WIS, DEX: f.DEX, SPEED: f.SPEED,
+    flat: true, main: cls.main,
+  };
+  const worth = primaryWorth(w);
+  const best = Math.max(...Object.entries(worth).filter(([k]) => k !== cls.main).map(([, v]) => v));
+  w.MAIN = Math.max(0, best - worth[cls.main]) + MAIN_MARGIN;
+  return w;
+}
+
 export function value(d, classKey, weights = DEFAULT_WEIGHTS, assume = DEFAULT_ASSUME) {
-  const w = weights[CLASSES[classKey].role];
+  const w = weights.flat ? weights : weights[CLASSES[classKey].role];
   const lines = [];
   const push = (stat, amt, wt) => { if (amt && wt) lines.push({ stat, amt, wt, pts: amt * wt }); };
   for (const k of ['ATK', 'MATK', 'MDMG', 'DEF', 'MDEF', 'HP', 'WIS', 'DEX']) push(k, d[k], w[k] || 0);
+  if (w.MAIN) push('MAIN', d[w.main], w.MAIN);
   // Avoiding a% of hits stretches HP to HP / (1 - a); the stretch is valued like HP.
   const a = Math.min(d.AVOID, AVOID_CAP) / 100;
   if (d.AVOID) push('AVOID', d.AVOID, (w.HP * d.HP * (1 / (1 - a) - 1)) / d.AVOID);

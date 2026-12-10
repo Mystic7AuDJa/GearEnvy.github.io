@@ -91,6 +91,21 @@ export const DEFAULT_WEIGHTS = {
 
 // aspdShare: part of your damage that comes from basic attacks; ASPD only speeds those up.
 // The rest is skills, which AGI speeds up.
+// Builds: fill-in weights per point, after the class's main stat. DMG goes to the class's damage
+// stat (M.ATK for Black and White Mage, ATK for everyone else). The main stat gets a bonus worked
+// out per class so one point of it always beats one point of anything else (engine.resolveWeights).
+export const BUILDS = {
+  auto:    { label: 'Auto (by class)' },
+  tank:    { label: 'Tank',         focus: 'survival', fill: { DMG: 0.3, DEF: 0.4,  MDEF: 0.4,  HP: 0.09, WIS: 0,   DEX: 0.05, SPEED: 0.3 } },
+  healer:  { label: 'Healer',       focus: 'healer',   fill: { DMG: 0.1, DEF: 0.15, MDEF: 0.25, HP: 0.05, WIS: 0.4, DEX: 0.05, SPEED: 1.0 } },
+  bruiser: { label: 'Bruiser',      focus: 'balanced', fill: { DMG: 0.8, DEF: 0.25, MDEF: 0.25, HP: 0.05, WIS: 0,   DEX: 0.1,  SPEED: 0.2 } },
+  glass:   { label: 'Glass Cannon', focus: 'damage',   fill: { DMG: 1.2, DEF: 0.03, MDEF: 0.03, HP: 0.01, WIS: 0,   DEX: 0.15, SPEED: 0 } },
+  support: { label: 'Support',      focus: 'support',  fill: { DMG: 0.3, DEF: 0.15, MDEF: 0.2,  HP: 0.04, WIS: 0.3, DEX: 0.1,  SPEED: 1.2 } },
+};
+export const FILL_LABELS = { DMG: 'Damage stat', DEF: 'DEF', MDEF: 'MDEF', HP: 'HP', WIS: 'WIS (raw)', DEX: 'DEX', SPEED: 'Skill speed (per 1%)' };
+export const DMG_STAT = { blackMage: 'MATK', whiteMage: 'MATK' }; // everyone else: ATK
+export const MAIN_MARGIN = 0.25; // main stat stays at least this far ahead per point
+
 export const DEFAULT_ASSUME = { critMult: 1.5, aspdShare: 0.5 };
 
 export const STAT_LABELS = {
