@@ -79,8 +79,13 @@ Skill numbers are the raid guide's (edited Nov 30 2026). Each skill becomes valu
 - **Healing:** healing power per second; 1% max HP counts as 15% healing power; party heals and
   shields count for 6 people.
 - **Ultimates** are once per battle, so their value is spread over a 60 second fight.
-- **AGI:** paste your stat line in box 2 and cooldowns shrink by your AGI, which raises the uptime
-  of short buffs. Ninja and Ranger cooldowns in the guide already include class speed; AGI is
+- **Fight length:** raids run up to 2 minutes (set under Skills; default 120s, lower it for early
+  rounds). Skills are counted in whole uses per fight, first use at 0s, so a cooldown cut only pays
+  when it fits another use in before the timer.
+- **AGI:** paste your stat line in box 2 and cooldowns shrink by your AGI. Each picked skill shows its
+  uses per fight and the AGI where it gets one more (for example "13 uses per 120s fight · 14 at AGI 86").
+  Gear scoring values AGI by the extra uses it gives your picked skills, so AGI that doesn't reach the
+  next breakpoint is worth nothing, and cards say when an item adds or loses a use. Ninja and Ranger cooldowns in the guide already include class speed; AGI is
   applied on top of those (not yet confirmed in game).
 
 Role weights: DPS mostly damage and party buffs; tanks weigh self defense and party mitigation

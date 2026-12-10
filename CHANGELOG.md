@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 - 2026-12-10
+
+- Fight length setting (default 120s): skills counted in whole uses per fight
+- Picked skills show uses per fight and the AGI needed for one more
+- AGI in gear scoring counts extra uses of your picked skills, not a smooth percentage
+- Gear cards and the Discord block note "+1 Third Eye per fight" when an item crosses a breakpoint
+- Ultimates spread over the fight length instead of a fixed 60s
+
 ## 1.5.0 - 2026-12-10
 
 - Builds: Tank, Healer, Bruiser, Glass Cannon, Support (plus Auto)

@@ -2,7 +2,7 @@ import { CLASSES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, STAT_LABELS, BUILDS, FILL_LAB
 import { encodeState, decodeState, discordBlock } from './share.js';
 import { SKILLS } from './skills.js';
 import { plan, why, FOCUS } from './planner.js';
-import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive, itemLine, skillSpeed, skillCooldown, resolveWeights } from './engine.js';
+import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive, itemLine, skillSpeed, skillCooldown, resolveWeights, castsPerFight, nextCastAgi } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -45,6 +45,7 @@ function load() {
     $('eye').value = s.eye || '';
     if (s.weights) state.weights = { ...structuredClone(DEFAULT_WEIGHTS), ...s.weights };
     if (s.assume) state.assume = { ...DEFAULT_ASSUME, ...s.assume };
+    $('fight').value = state.assume.fightLen;
     if (s.fills) for (const k of Object.keys(state.fills)) state.fills[k] = { ...state.fills[k], ...(s.fills[k] || {}) };
     if (s.build in BUILDS) $('build').value = s.build;
     if (s.lvl) $('lvl').value = s.lvl;
@@ -92,6 +93,7 @@ function card(r, onWear) {
   if (r.item.baseFromTable) bits.push('base stats from guide table');
   if (r.replaced && r.replaced.length) bits.push('replaces ' + r.replaced.map((g) => g.name).join(' + '));
   if (r.reason) bits.push(r.reason);
+  if (r.casts && r.casts.length) bits.push(r.casts.join(', ') + ' per fight');
   if (r.note) bits.push(r.note);
   c.append(el('div', 'meta', bits.join(' · ')));
   if (r.change) c.append(chips(r.change));
@@ -139,6 +141,7 @@ function wear(item) {
 }
 
 function run() {
+  renderSkills();
   const classKey = $('cls').value;
   const status = $('status'), cards = $('cards'), best = $('best');
   status.replaceChildren(); cards.replaceChildren(); best.replaceChildren();
@@ -165,7 +168,9 @@ function run() {
   const skipped = [...worn.skipped, ...eye.skipped].filter((s) => !/\bSTR\s+\d+\b.*\bSTA\s+\d+/.test(s));
   if (skipped.length) status.append(el('p', 'warn', `Couldn't read ${skipped.length} line${skipped.length === 1 ? '' : 's'}: ${skipped.slice(0, 3).join(' / ')}${skipped.length > 3 ? ' ...' : ''}`));
 
-  const ctx = { base, gear: worn.items, classKey, weights: weightsNow(classKey), assume: state.assume };
+  // AGI is scored on extra uses of the skills the planner picked for you.
+  const picked = [...(state.plan?.picks || []), state.plan?.third].filter(Boolean).map((r) => ({ n: r.skill.n, cd: r.skill.cd }));
+  const ctx = { base, gear: worn.items, classKey, weights: weightsNow(classKey), assume: { ...state.assume, skills: picked } };
   state.last = { classKey, results: [], swaps: [] };
   save();
 
@@ -228,12 +233,14 @@ function renderWeights() {
 }
 
 const level = () => Math.min(99, Math.max(1, parseInt($('lvl').value, 10) || 1));
+const fightLen = () => Math.min(600, Math.max(10, parseInt($('fight').value, 10) || DEFAULT_ASSUME.fightLen));
 
 function renderSkills() {
   const classKey = $('cls').value, lv = level(), focus = $('focus').value;
   const sheet = parseSheet($('worn').value);
   const agi = sheet ? sheet.AGI : 0;
-  const p = plan(classKey, lv, focus, agi);
+  const T = fightLen();
+  const p = plan(classKey, lv, focus, agi, T);
   state.plan = p;
   $('skillsTitle').textContent = `Skills for ${CLASSES[classKey].name} (${p.role === 'dps' ? 'DPS' : p.role})`;
 
@@ -243,6 +250,10 @@ function renderSkills() {
     b.append(el('div', 'cmd', cmd));
     if (!r) { b.append(el('div', 'meta', ult ? 'Ultimates unlock at level 25.' : 'Nothing unlocked yet.')); return b; }
     b.append(el('div', 'sname', r.skill.n), el('div', 'meta', why(r) || '—'));
+    if (!r.skill.ult) {
+      const n = castsPerFight(r.skill.cd, agi, T), nx = nextCastAgi(r.skill.cd, agi, T);
+      b.append(el('div', 'meta uses', `${n} uses per ${T}s fight` + (nx ? ` · ${nx.casts} at AGI ${nx.agi}` : '')));
+    }
     if (r.skill.note) b.append(el('div', 'meta', r.skill.note));
     if (r.skill.warn) b.append(el('div', 'warnline', 'Has a downside the score ignores: read the note.'));
     return b;
@@ -260,7 +271,7 @@ function renderSkills() {
   const picked = new Set([...p.picks, p.third, p.ult].filter(Boolean).map((r) => r.skill));
   const table = el('table');
   const head = el('tr');
-  for (const h of ['Skill', 'Lv', 'CD', 'Score', 'What it does for you']) head.append(el('th', null, h));
+  for (const h of ['Skill', 'Lv', 'CD', 'Uses', 'Score', 'What it does for you']) head.append(el('th', null, h));
   table.append(head);
   const rows = [...p.skills, ...p.ults];
   for (const s of SKILLS[classKey].filter((x) => x.lv > lv)) rows.push({ skill: s, locked: true });
@@ -270,6 +281,7 @@ function renderSkills() {
       el('td', null, r.skill.n + (r.skill.ult ? ' (ult)' : '')),
       el('td', 'num', String(r.skill.lv)),
       el('td', 'num', r.skill.ult ? 'once' : agi ? `${skillCooldown(r.skill.cd, agi).toFixed(2)}s (${r.skill.cd})` : `${r.skill.cd}s`),
+      el('td', 'num', r.skill.ult ? '1' : String(castsPerFight(r.skill.cd, agi, T))),
       el('td', 'num', r.locked ? '—' : r.total.toFixed(0)),
       el('td', null, r.locked ? `unlocks at level ${r.skill.lv}` : [why(r), r.skill.note].filter(Boolean).join(' · ')),
     );
@@ -316,6 +328,7 @@ async function applyHash() {
   $('eye').value = s.eye;
   if (s.weights) state.weights = { ...structuredClone(DEFAULT_WEIGHTS), ...s.weights };
   if (s.assume) state.assume = { ...DEFAULT_ASSUME, ...s.assume };
+  $('fight').value = state.assume.fightLen;
   if (s.fills) for (const k of Object.keys(state.fills)) state.fills[k] = { ...state.fills[k], ...(s.fills[k] || {}) };
   if (s.build in BUILDS) $('build').value = s.build;
   if (s.lvl) $('lvl').value = s.lvl;
@@ -350,11 +363,13 @@ function init() {
     renderSkills();
     run();
   });
-  for (const id of ['cls', 'lvl', 'focus', 'worn']) $(id).addEventListener('input', () => { renderSkills(); save(); });
+  $('fight').addEventListener('input', () => { state.assume.fightLen = fightLen(); run(); });
+  for (const id of ['lvl', 'focus']) $(id).addEventListener('input', run);
   $('resetW').addEventListener('click', () => {
     state.weights = structuredClone(DEFAULT_WEIGHTS);
     state.fills = defaultFills();
     state.assume = { ...DEFAULT_ASSUME };
+    $('fight').value = state.assume.fightLen;
     renderWeights();
     run();
   });

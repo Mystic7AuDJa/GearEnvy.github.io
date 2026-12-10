@@ -59,7 +59,7 @@ export function discordBlock(classKey, results, swaps, link = '', skillPlan = nu
     for (const r of results.slice(0, keep)) {
       const d = r.delta != null ? ` (${r.delta > 0 ? '+' : ''}${r.delta.toFixed(1)})` : '';
       lines.push(`${c(COLOR[r.verdict.key], r.verdict.label)} ${r.item.name}${d}`);
-      const why = r.reason || changeText(r.change);
+      const why = r.reason || [changeText(r.change), r.casts && r.casts.length ? `${r.casts.join(', ')} per fight` : ''].filter(Boolean).join('; ');
       if (detail && why) lines.push(`   ${why}`);
     }
     if (keep < results.length) lines.push(`...and ${results.length - keep} more`);
