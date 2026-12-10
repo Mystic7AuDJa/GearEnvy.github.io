@@ -3,6 +3,7 @@
 // Fields (all optional except n, lv):
 //   cd       cooldown in s (ultimates: once per battle)
 //   hit      direct damage, total % of weapon (multiplier x hits)
+//   hits     number of hits, where it matters (M.DMG adds once per ultimate hit)
 //   dot      damage over time, total % (per tick x ticks; ticks every 3s)
 //   ign      ignores defense            low   +% when boss is under 50% HP
 //   crit     extra crit chance on this skill (%), alwaysCrit
@@ -45,16 +46,16 @@ export const SKILLS = {
     { n: 'Blizzard', lv: 10, cd: 6, hit: 250, bossDown: 3, dur: 3 },
     { n: 'Thunder', lv: 15, cd: 12, hit: 240 },
     { n: 'Drain', lv: 20, cd: 9, hit: 150, selfHp: 3, note: 'heals 100% of damage dealt' },
-    { n: 'Flare', lv: 25, ult: true, hit: 3500, ign: true },
+    { n: 'Flare', lv: 25, ult: true, hit: 3500, hits: 1, ign: true },
     { n: 'Bio', lv: 30, cd: 6, hit: 200, dot: 150, takenUp: 3, dur: 9 },
     { n: 'Blizzaga', lv: 35, cd: 9, hit: 450, bossDown: 3, dur: 6 },
     { n: 'Firaga', lv: 40, cd: 9, hit: 600 },
     { n: 'Thundaga', lv: 45, cd: 12, hit: 360 },
-    { n: 'Meteor', lv: 50, ult: true, hit: 6000, dot: 750 },
+    { n: 'Meteor', lv: 50, ult: true, hit: 6000, hits: 4, dot: 750 },
     { n: 'Quakega', lv: 60, cd: 12, hit: 500, dot: 180 },
-    { n: 'Ultima', lv: 70, ult: true, hit: 13000, ign: true },
+    { n: 'Ultima', lv: 70, ult: true, hit: 13000, hits: 1, ign: true },
     { n: 'Stop', lv: 80, cd: 30, pDRn: 100, dur: 6, note: 'boss makes no normal attacks' },
-    { n: 'Apocalypse', lv: 96, ult: true, hit: 26400, ign: true, note: '8800% fire, cold and lightning' },
+    { n: 'Apocalypse', lv: 96, ult: true, hit: 26400, hits: 3, ign: true, note: '8800% fire, cold and lightning' },
   ],
   chemist: [
     { n: 'Potion', lv: 5, cd: 6, heal: 250, hp: 6 },
@@ -179,7 +180,7 @@ export const SKILLS = {
     { n: 'Cura', lv: 40, cd: 6, heal: 400 },
     { n: 'Esuna', lv: 45, cd: 6, hp: 8, manual: [5, 'cures ailments on 3+ allies'], note: 'the heal (4% max HP every 3s for 6s) is on the most injured ally only' },
     { n: 'Reraise', lv: 50, cd: 18, manual: [15, 'Auto-Life on the most injured ally'] },
-    { n: 'Holy', lv: 50, ult: true, hit: 6000, ign: true },
+    { n: 'Holy', lv: 50, ult: true, hit: 6000, hits: 1, ign: true },
     { n: 'Blessing', lv: 60, cd: 12, pDmg: 7, dur: 6 },
     { n: 'Stoneskin', lv: 80, cd: 18, shieldAll: 15, dur: 8 },
     { n: 'Asylum', lv: 90, ult: true, pDR: 20, dur: 15, hpAll: 30, manual: [60, 'revives the dead at 30%, Auto-Life on three allies'] },

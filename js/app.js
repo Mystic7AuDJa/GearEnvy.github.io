@@ -171,7 +171,9 @@ function run() {
 
   // AGI is scored on extra uses of the skills the planner picked for you.
   const picked = [...(state.plan?.picks || []), state.plan?.third].filter(Boolean).map((r) => ({ n: r.skill.n, cd: r.skill.cd }));
-  const ctx = { base, gear: worn.items, classKey, weights: weightsNow(classKey), assume: { ...state.assume, skills: picked } };
+  const u = state.plan?.ult?.skill;
+  const ult = u && u.hit ? { hit: u.hit, dot: u.dot || 0, hits: u.hits || 1 } : null;
+  const ctx = { base, gear: worn.items, classKey, weights: weightsNow(classKey), assume: { ...state.assume, skills: picked, ult } };
   state.last = { classKey, results: [], swaps: [] };
   save();
 

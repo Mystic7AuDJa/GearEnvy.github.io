@@ -98,11 +98,11 @@ export const SLOTS = ['Main Hand', 'Offhand', 'Helm', 'Chest', 'Legs', 'Necklace
 // Tank numbers make 1 STA (6 HP + 2 DEF) come out near 1.0.
 // SPEED is per 1% skill speed on top of the damage it adds (support skills cycling faster).
 export const DEFAULT_WEIGHTS = {
-  tank:   { ATK: 0.6, MATK: 0,   MDMG: 0,    DEF: 0.3,  MDEF: 0.3, HP: 0.07, WIS: 0,   DEX: 0.1, SPEED: 0.3 },
-  melee:  { ATK: 1.0, MATK: 0,   MDMG: 0,    DEF: 0.15, MDEF: 0.15, HP: 0.03, WIS: 0,  DEX: 0.1, SPEED: 0 },
-  ranged: { ATK: 1.0, MATK: 0,   MDMG: 0,    DEF: 0.15, MDEF: 0.15, HP: 0.03, WIS: 0,  DEX: 0.1, SPEED: 0 },
-  caster: { ATK: 0,   MATK: 1.0, MDMG: 0.67, DEF: 0.15, MDEF: 0.2, HP: 0.03, WIS: 0,   DEX: 0.1, SPEED: 0 },
-  healer: { ATK: 0,   MATK: 0.3, MDMG: 0.2,  DEF: 0.15, MDEF: 0.2, HP: 0.04, WIS: 0.6, DEX: 0.1, SPEED: 0.8 },
+  tank:   { ATK: 0.6, MATK: 0,   DEF: 0.3,  MDEF: 0.3, HP: 0.07, WIS: 0,   DEX: 0.1, SPEED: 0.3 },
+  melee:  { ATK: 1.0, MATK: 0,   DEF: 0.15, MDEF: 0.15, HP: 0.03, WIS: 0,  DEX: 0.1, SPEED: 0 },
+  ranged: { ATK: 1.0, MATK: 0,   DEF: 0.15, MDEF: 0.15, HP: 0.03, WIS: 0,  DEX: 0.1, SPEED: 0 },
+  caster: { ATK: 0,   MATK: 1.0, DEF: 0.15, MDEF: 0.2, HP: 0.03, WIS: 0,   DEX: 0.1, SPEED: 0 },
+  healer: { ATK: 0,   MATK: 0.3, DEF: 0.15, MDEF: 0.2, HP: 0.04, WIS: 0.6, DEX: 0.1, SPEED: 0.8 },
 };
 
 // aspdShare: part of your damage that comes from basic attacks; ASPD only speeds those up.
@@ -120,11 +120,15 @@ export const BUILDS = {
 };
 export const FILL_LABELS = { DMG: 'Damage stat', DEF: 'DEF', MDEF: 'MDEF', HP: 'HP', WIS: 'WIS (raw)', DEX: 'DEX', SPEED: 'Skill speed (per 1%)' };
 export const DMG_STAT = { blackMage: 'MATK', whiteMage: 'MATK' }; // everyone else: ATK
+// Classes whose basic attacks are magic: M.DMG adds flat damage to each of their basic attacks and
+// to each hit of their ultimate. Everyone else gets nothing from M.DMG.
+export const MAGIC_AUTO = ['blackMage', 'whiteMage'];
 export const MAIN_MARGIN = 0.25; // main stat stays at least this far ahead per point
 
 // fightLen: raids run up to 2 minutes, and later rounds go close to the timer.
 // normalShare: part of boss damage that is normal attacks (the part dodge/parry/block can stop).
-export const DEFAULT_ASSUME = { critMult: 1.5, aspdShare: 0.5, fightLen: 120, normalShare: 0.5 };
+// basicEvery: seconds between your basic attacks before ASPD (not in the guide).
+export const DEFAULT_ASSUME = { critMult: 1.5, aspdShare: 0.5, fightLen: 120, normalShare: 0.5, basicEvery: 3 };
 
 export const STAT_LABELS = {
   ATK: 'ATK', MATK: 'M.ATK', MDMG: 'M.DMG', DEF: 'DEF', MDEF: 'MDEF', HP: 'HP',

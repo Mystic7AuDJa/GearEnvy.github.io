@@ -254,3 +254,22 @@ test('AGI below a breakpoint is worth nothing; crossing one shows a cast note', 
   assert.deepEqual(c5.casts, ['+1 Blade Beam']);
   assert.ok(c5.delta > 0);
 });
+
+test('M.DMG: basic attacks and ultimate hits only, magic classes only, grows with ASPD', async () => {
+  const { mdmgRatio, value, derive: dv } = await import('../js/engine.js');
+  const { DEFAULT_ASSUME: A } = await import('../js/data.js');
+  // no ultimate, no ASPD: basic attacks are half of damage, so half of M.ATK
+  assert.ok(Math.abs(mdmgRatio({ ASPD: 0, AGI: 0 }, A) - 0.5) < 1e-12);
+  assert.ok(Math.abs(mdmgRatio({ ASPD: 20, AGI: 0 }, A) - 1.2 / 2.2) < 1e-12);
+  // Flare: 40 swings + 1 hit vs 40 + 40 + 35
+  assert.ok(Math.abs(mdmgRatio({ ASPD: 0, AGI: 0 }, { ...A, ult: { hit: 3500, hits: 1 } }) - 41 / 115) < 1e-12);
+  const d = dv({ STR: 10, STA: 50, INT: 60, WIS: 30, DEX: 30, AGI: 0, wMATK: 25, wATK: 25, 'M.DMG': 4 });
+  const noMdmg = { ...d, MDMG: 0 };
+  const blm = value(d, 'blackMage') - value(noMdmg, 'blackMage');
+  assert.ok(Math.abs(blm - 4 * 1.0 * 0.5) < 1e-9, 'caster M.ATK weight 1.0 x 0.5');
+  assert.equal(value(d, 'ninja') - value(noMdmg, 'ninja'), 0);
+  assert.equal(value(d, 'bard') - value(noMdmg, 'bard'), 0, 'bard autos are not magic');
+  // ASPD is worth more to a Black Mage carrying M.DMG
+  const aspd = (dd) => value({ ...dd, ASPD: 10 }, 'blackMage') - value(dd, 'blackMage');
+  assert.ok(aspd(d) > aspd(noMdmg));
+});

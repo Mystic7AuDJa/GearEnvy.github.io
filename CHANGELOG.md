@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0 - 2026-12-10
+
+- M.DMG only adds to basic attacks and ultimate hits, for Black Mage and White Mage
+- M.DMG value depends on your ultimate and ASPD (about 0.2 to 0.6 of an M.ATK, was a fixed 0.67)
+- ASPD is worth more to a Black or White Mage carrying M.DMG
+- M.DMG no longer counts for Bard and Chemist
+
 ## 1.8.0 - 2026-12-10
 
 - Theme button in the header: Auto (follows your device), Light, Dark; saved per browser

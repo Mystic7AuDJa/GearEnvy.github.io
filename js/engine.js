@@ -1,4 +1,4 @@
-import { CLASSES, ITEM_TYPES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, BUILDS, DMG_STAT, MAIN_MARGIN, CLASS_AVOID, WEAPON_BASE, PLATE_BASE, CLOTH_BASE, SHIELD_BASE } from './data.js';
+import { CLASSES, ITEM_TYPES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, BUILDS, DMG_STAT, MAIN_MARGIN, CLASS_AVOID, MAGIC_AUTO, WEAPON_BASE, PLATE_BASE, CLOTH_BASE, SHIELD_BASE } from './data.js';
 
 const PRIMARY = ['STR', 'STA', 'INT', 'WIS', 'DEX', 'AGI'];
 // Printed base values on the item itself, as opposed to +N bonuses.
@@ -311,7 +311,7 @@ export function resolveWeights(classKey, build = 'auto', roleWeights = DEFAULT_W
   const f = { ...BUILDS[build].fill, ...(buildFill || {}) };
   const dmg = DMG_STAT[classKey] || 'ATK';
   const w = {
-    ATK: dmg === 'ATK' ? f.DMG : 0, MATK: dmg === 'MATK' ? f.DMG : 0, MDMG: dmg === 'MATK' ? 0.67 * f.DMG : 0,
+    ATK: dmg === 'ATK' ? f.DMG : 0, MATK: dmg === 'MATK' ? f.DMG : 0,
     DEF: f.DEF, MDEF: f.MDEF, HP: f.HP, WIS: f.WIS, DEX: f.DEX, SPEED: f.SPEED,
     flat: true, main: cls.main,
   };
@@ -329,13 +329,27 @@ export function hitChance(classKey, gearAvoid = 0) {
   return ['dodge', 'parry', 'block'].reduce((p, k) => p * (1 - Math.min(rates[k], AVOID_CAP) / 100), 1);
 }
 
+// One M.DMG compared with one M.ATK, per fight. +1 M.ATK adds to every multiplier: basic attacks
+// (100% each), skills (the rest of non-ultimate damage, sped up by AGI) and the ultimate's %.
+// +1 M.DMG adds 1 per basic attack and 1 per ultimate hit.
+export function mdmgRatio(d, assume = DEFAULT_ASSUME) {
+  const b = assume.aspdShare ?? 0.5;
+  const T = assume.fightLen ?? 120;
+  const swings = (T / (assume.basicEvery ?? 3)) * (1 + (d.ASPD || 0) / 100);
+  const skillPct = (T / (assume.basicEvery ?? 3)) * ((1 - b) / b) * (1 + effectiveSpeed(d.AGI || 0, assume.skills, T));
+  const ult = assume.ult || null;
+  const ultPct = ult ? ((ult.hit || 0) + (ult.dot || 0)) / 100 : 0;
+  const ultHits = ult ? ult.hits || 1 : 0;
+  return (swings + ultHits) / (swings + skillPct + ultPct);
+}
+
 export const avoidType = (classKey) => (CLASS_AVOID[classKey] || { type: 'dodge' }).type;
 
 export function value(d, classKey, weights = DEFAULT_WEIGHTS, assume = DEFAULT_ASSUME) {
   const w = weights.flat ? weights : weights[CLASSES[classKey].role];
   const lines = [];
   const push = (stat, amt, wt) => { if (amt && wt) lines.push({ stat, amt, wt, pts: amt * wt }); };
-  for (const k of ['ATK', 'MATK', 'MDMG', 'DEF', 'MDEF', 'HP', 'WIS', 'DEX']) push(k, d[k], w[k] || 0);
+  for (const k of ['ATK', 'MATK', 'DEF', 'MDEF', 'HP', 'WIS', 'DEX']) push(k, d[k], w[k] || 0);
   if (w.MAIN) push('MAIN', d[w.main], w.MAIN);
   // AVOID adds to the class's own avoidance (Samurai parry, Knight block, others dodge) on top of
   // its built-in rates. Only normal attacks can be avoided, so the HP stretch is
@@ -352,7 +366,10 @@ export function value(d, classKey, weights = DEFAULT_WEIGHTS, assume = DEFAULT_A
   const dmgW = magic ? w.MATK : w.ATK;
   const basic = assume.aspdShare ?? 0.5;
   push('CRIT', d.CRIT, 0.01 * dmg * (assume.critMult - 1) * dmgW);
-  push('ASPD', d.ASPD, 0.01 * dmg * basic * dmgW);
+  // A basic attack from a magic class also carries its flat M.DMG, so ASPD is worth more with it.
+  const perSwing = dmg + (MAGIC_AUTO.includes(classKey) ? d.MDMG : 0);
+  push('ASPD', d.ASPD, 0.01 * perSwing * basic * dmgW);
+  if (d.MDMG && MAGIC_AUTO.includes(classKey)) push('MDMG', d.MDMG, (w.MATK || 0) * mdmgRatio(d, assume));
   // AGI pays out in whole extra skill uses per fight, so it is scored on cast counts when the
   // picked skills are known, and on the smooth curve otherwise.
   const sp = effectiveSpeed(d.AGI, assume.skills, assume.fightLen);

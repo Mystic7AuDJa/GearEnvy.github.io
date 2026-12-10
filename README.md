@@ -112,10 +112,21 @@ Two parts.
 The cooldown formula matches seven in-game cooldowns at AGI 71 and 76 to the hundredth of a second.
 Attack speed (ASPD) does not change cooldowns.
 
-Combat rules from players: hit damage is `ATK x skill% - boss DEF`, M.DMG adds flat magic damage,
+Combat rules from players: hit damage is `ATK x skill% - boss DEF`,
 CRIT is 1% crit chance per point, ASPD speeds up basic attacks only (counted as half your damage),
 AGI speeds up skills (the other half). CRIT and ASPD are valued as a percentage of your current ATK
 (M.ATK for casters).
+
+**M.DMG** adds a flat amount to each basic attack and each ultimate hit, for Black Mage and White
+Mage only (their basic attacks are magic). It doesn't touch skills, so one M.DMG is worth a fraction
+of one M.ATK:
+
+`(basic attacks + ultimate hits) / (basic attacks + skill % + ultimate %)` per fight
+
+Basic attacks are assumed every 3 seconds before ASPD, and to be half of non-ultimate damage. That
+puts M.DMG at 0.5 of M.ATK with no ultimate, about 0.36 with Flare, 0.3 with Meteor and 0.2 with
+Ultima, and higher with ASPD (more swings to add it to). ASPD in turn is worth more when you carry
+M.DMG. The ultimate is the one the Skills panel picks for your level.
 
 Avoidance (AVOID, shown as DODGE in older `/inv` output) is 1% per point of your class's own
 defensive roll, on top of the built-in rates from the guide:
