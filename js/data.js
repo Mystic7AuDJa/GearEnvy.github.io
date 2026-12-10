@@ -106,7 +106,8 @@ export const FILL_LABELS = { DMG: 'Damage stat', DEF: 'DEF', MDEF: 'MDEF', HP: '
 export const DMG_STAT = { blackMage: 'MATK', whiteMage: 'MATK' }; // everyone else: ATK
 export const MAIN_MARGIN = 0.25; // main stat stays at least this far ahead per point
 
-export const DEFAULT_ASSUME = { critMult: 1.5, aspdShare: 0.5 };
+// fightLen: raids run up to 2 minutes, and later rounds go close to the timer.
+export const DEFAULT_ASSUME = { critMult: 1.5, aspdShare: 0.5, fightLen: 120 };
 
 export const STAT_LABELS = {
   ATK: 'ATK', MATK: 'M.ATK', MDMG: 'M.DMG', DEF: 'DEF', MDEF: 'MDEF', HP: 'HP',

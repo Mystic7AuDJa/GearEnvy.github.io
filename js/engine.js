@@ -232,6 +232,31 @@ export function sumGear(base, gear) {
 export const skillSpeed = (agi) => Math.max(0, agi) / (Math.max(0, agi) + 200);
 export const skillCooldown = (base, agi) => base / (1 + skillSpeed(agi));
 
+// Uses of a skill in a fight of T seconds, used the moment it's ready, first use at 0s.
+export function castsPerFight(base, agi, T) {
+  return 1 + Math.floor((T - 1e-9) / skillCooldown(base, agi));
+}
+
+// Lowest AGI above `agi` that fits one more use into the fight, or null if it can't happen.
+export function nextCastAgi(base, agi, T) {
+  const now = castsPerFight(base, agi, T);
+  for (let k = now + 1; k <= now + 10; k++) {
+    const s = (base * (k - 1)) / T - 1; // speed needed
+    if (s >= 1) return null; // skill speed tops out below 100%
+    let a = Math.max(0, Math.ceil((200 * s) / (1 - s)) - 1);
+    while (castsPerFight(base, a, T) < k) a++;
+    if (a > agi) return { agi: a, casts: k };
+  }
+  return null;
+}
+
+// Skill speed as the game actually pays it: extra uses of your picked skills within the fight.
+export function effectiveSpeed(agi, skills, T) {
+  if (!skills || !skills.length || !T) return skillSpeed(agi);
+  const gain = skills.map((sk) => castsPerFight(sk.cd, agi, T) / castsPerFight(sk.cd, 0, T) - 1);
+  return gain.reduce((x, y) => x + y, 0) / gain.length;
+}
+
 // Fitted to five Samurai gear sheets, all stats exact. ATK from STR is only confirmed for Samurai.
 export function derive(t) {
   const g = (k) => t[k] || 0;
@@ -313,7 +338,10 @@ export function value(d, classKey, weights = DEFAULT_WEIGHTS, assume = DEFAULT_A
   const basic = assume.aspdShare ?? 0.5;
   push('CRIT', d.CRIT, 0.01 * dmg * (assume.critMult - 1) * dmgW);
   push('ASPD', d.ASPD, 0.01 * dmg * basic * dmgW);
-  if (d.AGI) push('AGI', d.AGI, (100 * d.SPEED * (0.01 * dmg * (1 - basic) * dmgW + (w.SPEED || 0))) / d.AGI);
+  // AGI pays out in whole extra skill uses per fight, so it is scored on cast counts when the
+  // picked skills are known, and on the smooth curve otherwise.
+  const sp = effectiveSpeed(d.AGI, assume.skills, assume.fightLen);
+  if (d.AGI && sp) push('AGI', d.AGI, (100 * sp * (0.01 * dmg * (1 - basic) * dmgW + (w.SPEED || 0))) / d.AGI);
   return lines.reduce((a, l) => a + l.pts, 0);
 }
 
@@ -343,9 +371,14 @@ export function compare(ctx, item) {
   const delta = vA - vB;
   const change = {};
   for (const k of Object.keys(dA)) if (dA[k] !== dB[k]) change[k] = dA[k] - dB[k];
+  const casts = [];
+  for (const sk of (assume || {}).skills || []) {
+    const c = castsPerFight(sk.cd, dA.AGI, assume.fightLen) - castsPerFight(sk.cd, dB.AGI, assume.fightLen);
+    if (c) casts.push(`${c > 0 ? '+' : ''}${c} ${sk.n}`);
+  }
   const thr = Math.max(1, Math.abs(vB) * SIDEGRADE_PCT);
   const verdict = !replaced.length ? VERDICTS.empty : delta >= thr ? VERDICTS.up : delta <= -thr ? VERDICTS.down : VERDICTS.side;
-  return { item, verdict, delta, change, replaced, note: ok.note };
+  return { item, verdict, delta, change, replaced, note: ok.note, casts };
 }
 
 // Greedy: keep swapping in whichever bag item raises total value most until nothing does.

@@ -1,10 +1,10 @@
 import { CLASSES } from './data.js';
 import { SKILLS, EXTRA_SLOT } from './skills.js';
-import { skillSpeed } from './engine.js';
+import { skillSpeed, castsPerFight } from './engine.js';
 
 // Everything here is an assumption the guide doesn't state; README lists them.
 export const PLAN_ASSUME = {
-  battle: 60,       // s, ultimates are used once, so their value is spread over this
+  fightLen: 120,    // s, raids run up to 2 minutes; ultimates are spread over this
   partyDps: 900,    // whole party's damage per second, in % of your weapon (about 7 players)
   ownDps: 150,      // your own damage per second, in % of your weapon
   aspdShare: 0.5,   // share of damage that attack speed speeds up (basic attacks)
@@ -34,9 +34,12 @@ export const FOCUS = {
 };
 
 export function parts(s, a = PLAN_ASSUME) {
-  // Guide cooldowns already include class speed (Ninja, Ranger); AGI speed is applied on top.
-  const per = s.ult ? a.battle : s.cd / (1 + (a.speed || 0));
-  const u = s.dur ? Math.min(1, s.dur / per) : 0;
+  // Counted in whole uses per fight: guide cooldowns (which already include Ninja and Ranger class
+  // speed) shortened by AGI, first use at 0s. `per` is the fight split evenly over those uses.
+  const T = a.fightLen;
+  const uses = s.ult ? 1 : castsPerFight(s.cd, a.agi || 0, T);
+  const per = T / uses;
+  const u = s.dur ? Math.min(1, (s.dur * uses) / T) : 0;
   let hit = s.hit || 0;
   if (s.ign) hit *= a.ignDef;
   if (s.low) hit *= 1 + s.low / 200; // boss spends about half the fight under 50%
@@ -72,8 +75,8 @@ export function score(s, classKey, focus = 'balanced', a = PLAN_ASSUME, have = [
   return { total, parts: p };
 }
 
-export function plan(classKey, level, focus = 'balanced', agi = 0) {
-  const A = { ...PLAN_ASSUME, speed: skillSpeed(agi) };
+export function plan(classKey, level, focus = 'balanced', agi = 0, fightLen = PLAN_ASSUME.fightLen) {
+  const A = { ...PLAN_ASSUME, agi, speed: skillSpeed(agi), fightLen };
   const open = SKILLS[classKey].filter((s) => s.lv <= level);
   const rank = (list) => list.map((s) => ({ skill: s, ...score(s, classKey, focus, A) })).sort((x, y) => y.total - x.total);
   const skills = rank(open.filter((s) => !s.ult));
@@ -91,7 +94,7 @@ export function plan(classKey, level, focus = 'balanced', agi = 0) {
   const extra = EXTRA_SLOT[classKey];
   let third = null;
   if (extra && level >= extra.lv) { third = pickNext(extra.filter); }
-  return { role: roleOf(classKey), picks, third, extraNote: extra ? extra.note : null, ult: ults[0] || null, skills, ults };
+  return { role: roleOf(classKey), picks, third, extraNote: extra ? extra.note : null, ult: ults[0] || null, skills, ults, agi, fightLen };
 }
 
 // Ultimates fire once, so describe what they do rather than a rate.

@@ -217,3 +217,33 @@ test('ASPD only counts toward basic attacks; AGI is valued as skill speed', asyn
   const r = compare({ base, gear: [kChamp, celerity, armor, legsF], classKey: 'samurai' }, nimble);
   assert.ok(r.change.SPEED > 0 && r.change.AGI === 5 && r.change.ASPD === -5);
 });
+
+test('casts per 2-minute fight and AGI breakpoints match the hand count', async () => {
+  const { castsPerFight, nextCastAgi, effectiveSpeed } = await import('../js/engine.js');
+  assert.equal(castsPerFight(6, 0, 120), 20, 'a use due exactly at 120s is after the fight');
+  assert.equal(castsPerFight(6, 76, 120), 26);
+  assert.equal(castsPerFight(9, 71, 120), 17);
+  assert.equal(castsPerFight(9, 76, 120), 18);
+  assert.equal(castsPerFight(18, 76, 120), 9);
+  assert.deepEqual(nextCastAgi(6, 76, 120), { agi: 86, casts: 27 });
+  assert.equal(castsPerFight(6, 85, 120), 26);
+  assert.equal(castsPerFight(6, 86, 120), 27);
+  assert.equal(nextCastAgi(9, 76, 120).agi, 108);
+  assert.equal(effectiveSpeed(76, [{ cd: 18 }], 120), 9 / 7 - 1);
+});
+
+test('AGI below a breakpoint is worth nothing; crossing one shows a cast note', () => {
+  const skills = [{ n: 'Blade Beam', cd: 9 }, { n: 'Hagakure', cd: 18 }];
+  const assume = { critMult: 1.5, aspdShare: 0.5, fightLen: 120, skills };
+  const b = { STR: 47, STA: 68, INT: 12, WIS: 22, DEX: 34, AGI: 70 };
+  const helm = P('Helm: Plain Helm | DEF 10 | MDEF 7');
+  const plus1 = P('Helm: Nimble Helm | DEF 10 | MDEF 7 | AGI +1');
+  const plus5 = P('Helm: Nimble Bronze Helm | DEF 10 | MDEF 7 | AGI +5');
+  const c1 = compare({ base: b, gear: [kChamp, helm], classKey: 'samurai', assume }, plus1);
+  const c5 = compare({ base: b, gear: [kChamp, helm], classKey: 'samurai', assume }, plus5);
+  assert.deepEqual(c1.casts, []);
+  assert.ok(Math.abs(c1.delta) < 1e-9, 'delta ' + c1.delta);
+  // 71 -> 76 AGI: Blade Beam 17 -> 18 uses, Hagakure stays at 9
+  assert.deepEqual(c5.casts, ['+1 Blade Beam']);
+  assert.ok(c5.delta > 0);
+});

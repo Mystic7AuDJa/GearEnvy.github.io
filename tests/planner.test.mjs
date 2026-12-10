@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { SKILLS, EXTRA_SLOT } from '../js/skills.js';
 import { CLASSES } from '../js/data.js';
 import { plan, parts, score, why, PLAN_ASSUME } from '../js/planner.js';
-const PLAN_FAST = { ...PLAN_ASSUME, speed: 76 / 276 };
+const PLAN_FAST = { ...PLAN_ASSUME, agi: 76, speed: 76 / 276 };
 
 test('every class has skills, all unlock levels and cooldowns are sane', () => {
   for (const k of Object.keys(CLASSES)) {
@@ -38,7 +38,7 @@ test('extra slot only at the guide level and only for allowed skills', () => {
 test('uptime math: Iaijutsu is permanent +20% parry, Bio keeps +3% damage taken up', () => {
   const iai = SKILLS.samurai.find((s) => s.n === 'Iaijutsu');
   assert.equal(parts(iai).self, 20);
-  assert.ok(Math.abs(parts(iai).dmg - 400 / 6) < 1e-9);
+  assert.ok(Math.abs(parts(iai).dmg - (400 * 20) / 120) < 1e-9, '20 uses in a 120s fight');
   const bio = SKILLS.blackMage.find((s) => s.n === 'Bio');
   assert.ok(Math.abs(parts(bio).party - 900 * 0.03) < 1e-9);
 });
@@ -48,8 +48,9 @@ test('second avoidance skill only counts uncovered time', () => {
   const te = SKILLS.samurai.find((s) => s.n === 'Third Eye');
   const alone = score(te, 'samurai').parts.self;
   const after = score(te, 'samurai', 'balanced', undefined, [parts(he)]).parts.self;
-  assert.equal(alone, 50);
-  assert.equal(after, 25);
+  // 120s fight: Third Eye 10 uses x 6s = 50% covered; Hagakure 7 uses x 9s = 52.5%
+  assert.ok(Math.abs(alone - 50) < 1e-9);
+  assert.ok(Math.abs(after - 50 * (1 - 0.525)) < 1e-9);
 });
 
 test('role picks match expectations', () => {
@@ -72,7 +73,7 @@ test('why() describes the main effects', () => {
 test('AGI shortens planner cooldowns but not ultimates', () => {
   const iai = SKILLS.samurai.find((s) => s.n === 'Iaijutsu');
   const slow = parts(iai), fast = parts(iai, { ...PLAN_FAST });
-  assert.ok(Math.abs(fast.dmg / slow.dmg - (1 + 76 / 276)) < 1e-9);
+  assert.ok(Math.abs(fast.dmg / slow.dmg - 26 / 20) < 1e-9, '20 uses at AGI 0, 26 at AGI 76');
   const tsu = SKILLS.samurai.find((s) => s.n === 'Tsubame Gaeshi');
   assert.equal(parts(tsu, { ...PLAN_FAST }).dmg, parts(tsu).dmg);
 });
