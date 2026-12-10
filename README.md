@@ -39,6 +39,26 @@ Each item gets a verdict:
 **Copy share link** puts everything in the URL so others see the same comparison.
 **Copy for Discord** gives a coloured block (under 2000 characters) with the link.
 
+## Builds
+
+Pick a build in box 1: **Auto** (per-role weights below), **Tank**, **Healer**, **Bruiser**,
+**Glass Cannon** or **Support**. Every build puts your class's main stat first (STA for Dragoon,
+Knight and Samurai; WIS for Bard, Chemist and White Mage; STR for Freelancer and Ninja; DEX for
+Ranger; INT for Black Mage). The main stat gets a bonus worked out for your class and build, so one
+point of it is always worth more than one point of anything else. The other stats then fill in by
+the build:
+
+| Build | After the main stat | Skill focus |
+|---|---|---|
+| Tank | DEF, MDEF and HP heavy, some damage, some skill speed | Survival |
+| Healer | WIS, MDEF, skill speed (more heals) | Healing |
+| Bruiser | damage stat, with real DEF/MDEF | Balanced |
+| Glass Cannon | damage stat almost only; DEF/MDEF/HP barely count | Damage |
+| Support | skill speed (buff uptime), WIS, MDEF | Support |
+
+"Damage stat" is M.ATK for Black and White Mage and ATK for everyone else. Each build's fill weights
+can be changed under **Weights** and go into share links.
+
 ## Skill picks
 
 Set your level and a focus (Balanced, Damage, Survival). The Skills panel shows what to put in

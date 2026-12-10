@@ -19,6 +19,8 @@ export async function encodeState(s) {
     ...(s.assume ? { a: s.assume } : {}),
     ...(s.lvl ? { l: s.lvl } : {}),
     ...(s.focus ? { f: s.focus } : {}),
+    ...(s.build && s.build !== 'auto' ? { b: s.build } : {}),
+    ...(s.fills ? { x: s.fills } : {}),
   });
   const raw = new TextEncoder().encode(json);
   if (typeof CompressionStream === 'function') return 'z' + b64url(await pipe(raw, new CompressionStream('deflate-raw')));
@@ -33,7 +35,7 @@ export async function decodeState(hash) {
     if (h[0] === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
     else if (h[0] !== 'j') return null;
     const o = JSON.parse(new TextDecoder().decode(bytes));
-    return { cls: o.c, worn: o.w || '', eye: o.e || '', weights: o.k || null, assume: o.a || null, lvl: o.l || null, focus: o.f || null };
+    return { cls: o.c, worn: o.w || '', eye: o.e || '', weights: o.k || null, assume: o.a || null, lvl: o.l || null, focus: o.f || null, build: o.b || 'auto', fills: o.x || null };
   } catch {
     return null;
   }
@@ -50,10 +52,10 @@ function changeText(change) {
 }
 
 // Discord renders ```ansi blocks with colour. Message limit is 2000 characters.
-export function discordBlock(classKey, results, swaps, link = '', skillPlan = null) {
+export function discordBlock(classKey, results, swaps, link = '', skillPlan = null, buildLabel = '') {
   const build = (color, detail, keep) => {
     const c = (code, t) => (color ? `${ESC}[1;${code}m${t}${ESC}[0m` : t);
-    const lines = [`Gear Envy - ${CLASSES[classKey].name}`];
+    const lines = [`Gear Envy - ${CLASSES[classKey].name}${buildLabel ? ` (${buildLabel})` : ''}`];
     for (const r of results.slice(0, keep)) {
       const d = r.delta != null ? ` (${r.delta > 0 ? '+' : ''}${r.delta.toFixed(1)})` : '';
       lines.push(`${c(COLOR[r.verdict.key], r.verdict.label)} ${r.item.name}${d}`);

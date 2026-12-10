@@ -1,8 +1,8 @@
-import { CLASSES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, STAT_LABELS } from './data.js';
+import { CLASSES, DEFAULT_WEIGHTS, DEFAULT_ASSUME, STAT_LABELS, BUILDS, FILL_LABELS, DMG_STAT } from './data.js';
 import { encodeState, decodeState, discordBlock } from './share.js';
 import { SKILLS } from './skills.js';
 import { plan, why, FOCUS } from './planner.js';
-import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive, itemLine, skillSpeed, skillCooldown } from './engine.js';
+import { parseList, parseSheet, baseFromSheet, sheetCheck, compare, bestInBag, stripAnsi, sumGear, derive, itemLine, skillSpeed, skillCooldown, resolveWeights } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -31,7 +31,10 @@ Legs: Sturdy Silver Leggings of Insight | T3 common | DEF 31 | MDEF 46 | INT +2
 Weapon: Fortifying Iron Dagger (+8 STA) ATK 19`,
 };
 
-const state = { weights: structuredClone(DEFAULT_WEIGHTS), assume: { ...DEFAULT_ASSUME }, last: null };
+const defaultFills = () => Object.fromEntries(Object.entries(BUILDS).filter(([, b]) => b.fill).map(([k, b]) => [k, { ...b.fill }]));
+const state = { weights: structuredClone(DEFAULT_WEIGHTS), fills: defaultFills(), assume: { ...DEFAULT_ASSUME }, last: null };
+const build = () => ($('build').value in BUILDS ? $('build').value : 'auto');
+const weightsNow = (classKey) => resolveWeights(classKey, build(), state.weights, state.fills[build()]);
 
 function load() {
   try {
@@ -42,6 +45,8 @@ function load() {
     $('eye').value = s.eye || '';
     if (s.weights) state.weights = { ...structuredClone(DEFAULT_WEIGHTS), ...s.weights };
     if (s.assume) state.assume = { ...DEFAULT_ASSUME, ...s.assume };
+    if (s.fills) for (const k of Object.keys(state.fills)) state.fills[k] = { ...state.fills[k], ...(s.fills[k] || {}) };
+    if (s.build in BUILDS) $('build').value = s.build;
     if (s.lvl) $('lvl').value = s.lvl;
     if (s.focus in FOCUS) $('focus').value = s.focus;
   } catch {
@@ -53,7 +58,7 @@ function save() {
   try {
     localStorage.setItem(STORE, JSON.stringify({
       cls: $('cls').value, worn: $('worn').value, eye: $('eye').value,
-      weights: state.weights, assume: state.assume, lvl: $('lvl').value, focus: $('focus').value,
+      weights: state.weights, fills: state.fills, assume: state.assume, build: build(), lvl: $('lvl').value, focus: $('focus').value,
     }));
   } catch { /* see load() */ }
 }
@@ -160,7 +165,7 @@ function run() {
   const skipped = [...worn.skipped, ...eye.skipped].filter((s) => !/\bSTR\s+\d+\b.*\bSTA\s+\d+/.test(s));
   if (skipped.length) status.append(el('p', 'warn', `Couldn't read ${skipped.length} line${skipped.length === 1 ? '' : 's'}: ${skipped.slice(0, 3).join(' / ')}${skipped.length > 3 ? ' ...' : ''}`));
 
-  const ctx = { base, gear: worn.items, classKey, weights: state.weights, assume: state.assume };
+  const ctx = { base, gear: worn.items, classKey, weights: weightsNow(classKey), assume: state.assume };
   state.last = { classKey, results: [], swaps: [] };
   save();
 
@@ -176,37 +181,49 @@ function run() {
 
   const bb = bestInBag(ctx, eye.items);
   best.className = 'best';
-  best.append(el('h3', null, `Best loadout for ${CLASSES[classKey].name}`));
+  best.append(el('h3', null, `Best loadout for ${CLASSES[classKey].name}${build() === 'auto' ? '' : ` (${BUILDS[build()].label} build)`}`));
   if (!bb.swaps.length) best.append(el('p', 'meta', 'Nothing here beats what you have on.'));
   else {
     const ol = el('ol');
     for (const s of bb.swaps) ol.append(el('li', null, `${s.item.slot}: ${s.item.name} (${fmt(s.delta)} pts)`));
     best.append(ol);
   }
-  state.last = { classKey, results, swaps: bb.swaps };
+  state.last = { classKey, build: build(), results, swaps: bb.swaps };
 }
 
 
-function renderWeights() {
-  const role = CLASSES[$('cls').value].role;
-  const box = $('weights');
-  box.replaceChildren(el('p', 'hint', `Points per 1 of each stat for the ${role} role (all ${role} classes share these). CRIT and ASPD are worked out from your ATK, and AVOID (1% dodge/parry per point) from your HP, so they have no box.`));
-  const grid = el('div', 'wgrid');
-  const w = state.weights[role];
-  for (const k of Object.keys(DEFAULT_WEIGHTS[role])) {
-    const lab = el('label', null, STAT_LABELS[k] || k);
-    const inp = el('input');
-    Object.assign(inp, { type: 'number', step: '0.01', min: '0', value: w[k] });
-    inp.addEventListener('input', () => { w[k] = Math.max(0, parseFloat(inp.value) || 0); run(); });
-    lab.append(inp);
-    grid.append(lab);
-  }
-  const lab = el('label', null, 'Crit damage x');
+function numBox(labelText, val, step, min, onChange) {
+  const lab = el('label', null, labelText);
   const inp = el('input');
-  Object.assign(inp, { type: 'number', step: '0.05', min: '1', value: state.assume.critMult });
-  inp.addEventListener('input', () => { state.assume.critMult = Math.max(1, parseFloat(inp.value) || 1); run(); });
+  Object.assign(inp, { type: 'number', step, min, value: val });
+  inp.addEventListener('input', () => onChange(Math.max(+min, parseFloat(inp.value) || 0)));
   lab.append(inp);
-  grid.append(lab);
+  return lab;
+}
+
+function renderWeights() {
+  const classKey = $('cls').value, cls = CLASSES[classKey], b = build();
+  const box = $('weights');
+  const grid = el('div', 'wgrid');
+  const tail = 'CRIT and ASPD are worked out from your damage stat, AGI from skill speed, and AVOID (1% dodge/parry per point) from your HP.';
+  if (b === 'auto') {
+    const role = cls.role;
+    box.replaceChildren(el('p', 'hint', `Points per 1 of each stat for the ${role} role (all ${role} classes share these). ${tail}`));
+    const w = state.weights[role];
+    for (const k of Object.keys(DEFAULT_WEIGHTS[role])) grid.append(numBox(STAT_LABELS[k] || k, w[k], '0.01', '0', (v) => { w[k] = v; run(); }));
+  } else {
+    const f = state.fills[b];
+    const dmg = (DMG_STAT[classKey] || 'ATK') === 'MATK' ? 'M.ATK' : 'ATK';
+    const mainLine = el('p', 'hint');
+    const showMain = () => { mainLine.textContent = `${BUILDS[b].label} build: ${cls.main} (your main stat) gets +${weightsNow(classKey).MAIN.toFixed(2)} per point so it stays first. The rest fill in by these weights (shared by every class on this build). ${tail}`; };
+    showMain();
+    box.replaceChildren(mainLine);
+    for (const k of Object.keys(f)) {
+      const label = k === 'DMG' ? `${FILL_LABELS.DMG} (${dmg})` : FILL_LABELS[k] || k;
+      grid.append(numBox(label, f[k], '0.01', '0', (v) => { f[k] = v; showMain(); run(); }));
+    }
+  }
+  grid.append(numBox('Crit damage x', state.assume.critMult, '0.05', '1', (v) => { state.assume.critMult = v; run(); }));
   box.append(grid);
 }
 
@@ -280,12 +297,13 @@ async function copyText(text, msg) {
 }
 
 const isDefault = () => JSON.stringify(state.weights) === JSON.stringify(DEFAULT_WEIGHTS) &&
+  JSON.stringify(state.fills) === JSON.stringify(defaultFills()) &&
   JSON.stringify(state.assume) === JSON.stringify(DEFAULT_ASSUME);
 
 async function shareLink() {
   const hash = await encodeState({
-    cls: $('cls').value, worn: $('worn').value, eye: $('eye').value, lvl: level(), focus: $('focus').value,
-    ...(isDefault() ? {} : { weights: state.weights, assume: state.assume }),
+    cls: $('cls').value, worn: $('worn').value, eye: $('eye').value, lvl: level(), focus: $('focus').value, build: build(),
+    ...(isDefault() ? {} : { weights: state.weights, fills: state.fills, assume: state.assume }),
   });
   return location.origin + location.pathname + '#' + hash;
 }
@@ -298,6 +316,8 @@ async function applyHash() {
   $('eye').value = s.eye;
   if (s.weights) state.weights = { ...structuredClone(DEFAULT_WEIGHTS), ...s.weights };
   if (s.assume) state.assume = { ...DEFAULT_ASSUME, ...s.assume };
+  if (s.fills) for (const k of Object.keys(state.fills)) state.fills[k] = { ...state.fills[k], ...(s.fills[k] || {}) };
+  if (s.build in BUILDS) $('build').value = s.build;
   if (s.lvl) $('lvl').value = s.lvl;
   if (s.focus in FOCUS) $('focus').value = s.focus;
   return true;
@@ -310,6 +330,11 @@ function init() {
     $('cls').append(o);
   }
   $('cls').value = 'samurai';
+  for (const [k, b] of Object.entries(BUILDS)) {
+    const o = el('option', null, b.label);
+    o.value = k;
+    $('build').append(o);
+  }
   for (const [k, f] of Object.entries(FOCUS)) {
     const o = el('option', null, f.label);
     o.value = k;
@@ -318,9 +343,17 @@ function init() {
   load();
   for (const id of ['cls', 'worn', 'eye']) $(id).addEventListener('input', run);
   $('cls').addEventListener('change', renderWeights);
+  $('build').addEventListener('change', () => {
+    const f = BUILDS[build()].focus;
+    $('focus').value = f || 'balanced';
+    renderWeights();
+    renderSkills();
+    run();
+  });
   for (const id of ['cls', 'lvl', 'focus', 'worn']) $(id).addEventListener('input', () => { renderSkills(); save(); });
   $('resetW').addEventListener('click', () => {
     state.weights = structuredClone(DEFAULT_WEIGHTS);
+    state.fills = defaultFills();
     state.assume = { ...DEFAULT_ASSUME };
     renderWeights();
     run();
@@ -337,7 +370,7 @@ function init() {
   $('discordBtn').addEventListener('click', async () => {
     const r = state.last;
     if (!r || !r.results.length) { $('copied').textContent = 'Nothing to copy yet.'; return; }
-    copyText(discordBlock(r.classKey, r.results, r.swaps, await shareLink(), state.plan), 'Copied. Paste it into Discord.');
+    copyText(discordBlock(r.classKey, r.results, r.swaps, await shareLink(), state.plan, r.build === 'auto' ? '' : BUILDS[r.build].label), 'Copied. Paste it into Discord.');
   });
   window.addEventListener('hashchange', async () => { if (await applyHash()) { renderWeights(); run(); renderSkills(); } });
   applyHash().then((fromLink) => { if (fromLink) renderWeights(); run(); renderSkills(); });

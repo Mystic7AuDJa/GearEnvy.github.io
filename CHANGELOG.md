@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 - 2026-12-10
+
+- Builds: Tank, Healer, Bruiser, Glass Cannon, Support (plus Auto)
+- Each build keeps the class's main stat first, then fills in with its own weights
+- Build sets the skill focus; new Healing and Support focus for the planner
+- Build and its weights go into share links and the Discord block
+
 ## 1.4.0 - 2026-12-10
 
 - AGI speeds up skills: cooldown = base / (1 + AGI / (AGI + 200)), fitted to in-game cooldowns
