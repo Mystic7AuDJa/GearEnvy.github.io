@@ -337,7 +337,28 @@ async function applyHash() {
   return true;
 }
 
+const THEMES = ['auto', 'light', 'dark'];
+const THEME_KEY = 'gear-envy.theme';
+
+function currentTheme() {
+  const t = document.documentElement.dataset.theme;
+  return t === 'light' || t === 'dark' ? t : 'auto';
+}
+
+function setTheme(t) {
+  if (t === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  try {
+    if (t === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t);
+  } catch { /* storage blocked: the choice lasts until reload */ }
+  const b = $('themeBtn');
+  b.textContent = `Theme: ${t[0].toUpperCase()}${t.slice(1)}`;
+  b.setAttribute('aria-label', `Colour theme: ${t}. Click to change.`);
+}
+
 function init() {
+  setTheme(currentTheme());
+  $('themeBtn').addEventListener('click', () => setTheme(THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length]));
   for (const [k, c] of Object.entries(CLASSES)) {
     const o = el('option', null, `${c.name} (${c.code})`);
     o.value = k;

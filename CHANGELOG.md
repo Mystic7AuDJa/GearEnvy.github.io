@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0 - 2026-12-10
+
+- Theme button in the header: Auto (follows your device), Light, Dark; saved per browser
+
 ## 1.7.1 - 2026-12-10
 
 - New chocobo icon for the header, browser tab, phone home screen and link previews

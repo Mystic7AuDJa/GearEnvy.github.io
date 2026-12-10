@@ -11,8 +11,10 @@
   --radius: 10px;
   color-scheme: dark;
 }
+/* Light palette: forced by the theme button, or picked up from the device when set to Auto. */
+:root[data-theme="light"] { --bg: #f3f7f4; --panel: #fff; --line: #d6e2da; --text: #17211c; --dim: #5a6e62; --envy: #128a4a; --meh: #9a7a10; --pass: #c23b3b; --no: #6b7079; color-scheme: light; }
 @media (prefers-color-scheme: light) {
-  :root { --bg: #f3f7f4; --panel: #fff; --line: #d6e2da; --text: #17211c; --dim: #5a6e62; --envy: #128a4a; --meh: #9a7a10; --pass: #c23b3b; --no: #6b7079; color-scheme: light; }
+  :root:not([data-theme]) { --bg: #f3f7f4; --panel: #fff; --line: #d6e2da; --text: #17211c; --dim: #5a6e62; --envy: #128a4a; --meh: #9a7a10; --pass: #c23b3b; --no: #6b7079; color-scheme: light; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -25,7 +27,8 @@ code { font: 12.5px ui-monospace, Consolas, monospace; background: color-mix(in 
 .brand { display: flex; gap: 10px; align-items: center; color: var(--text); text-decoration: none; }
 .brand b { display: block; font-size: 20px; letter-spacing: .2px; }
 .brand small { color: var(--dim); }
-nav { display: flex; gap: 14px; }
+nav { display: flex; gap: 14px; align-items: center; }
+.theme-btn { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; padding: 5px 10px; }
 
 .grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; padding-top: 16px; padding-bottom: 16px; }
 @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }

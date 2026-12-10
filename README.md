@@ -4,7 +4,8 @@ Is this better? Paste gear from the SevenSins `!raid` game and see if it beats w
 
 **Use it:** https://mystic7audja.github.io/GearEnvy.github.io/
 
-Static page, no sign-in, nothing leaves your browser.
+Static page, no sign-in, nothing leaves your browser. The **Theme** button in the header switches
+between Auto (your device setting), Light and Dark.
 
 ## How to use
 

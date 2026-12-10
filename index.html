@@ -12,6 +12,10 @@
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta property="og:image" content="https://mystic7audja.github.io/GearEnvy.github.io/icon-512.png">
+  <script>
+    // Set the saved theme before first paint so the page doesn't flash the wrong colours.
+    try { const t = localStorage.getItem('gear-envy.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,6 +28,7 @@
       <nav>
         <a href="https://belthesar.github.io/sevensins-raid-tools/" target="_blank" rel="noopener">Raid Tools</a>
         <a href="https://pastebin.com/ci4daCFB" target="_blank" rel="noopener">Raid Guide</a>
+        <button type="button" id="themeBtn" class="theme-btn" title="Switch between auto, light and dark">Theme: Auto</button>
       </nav>
     </div>
   </header>
